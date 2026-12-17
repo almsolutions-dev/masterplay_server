@@ -11,7 +11,7 @@ const SESSION_TTL = 12 * 3600e3;
 const KEY_FIELDS = ['tmdbApiKey', 'wyzieApiKey', 'opensubtitlesApiKey', 'opensubtitlesUsername', 'opensubtitlesPassword', 'subdlApiKey'];
 const ENV = { tmdbApiKey: 'TMDB_API_KEY', wyzieApiKey: 'WYZIE_API_KEY', opensubtitlesApiKey: 'OPENSUBTITLES_API_KEY', subdlApiKey: 'SUBDL_API_KEY' };
 
-function createAdmin({ config, store, house, vod, epg, adapter, info }) {
+function createAdmin({ config, store, house, vod, epg, adapter, info, sources }) {
   const sessions = new Map(); // token -> expira
   const fails = new Map();    // ip -> { n, until }
 
@@ -126,6 +126,11 @@ function createAdmin({ config, store, house, vod, epg, adapter, info }) {
       const b = await readJson(req);
       const a = b && store.find(String(b.id || ''));
       if (!a) return json(res, 404, { error: 'casa não encontrada' });
+      if (p === 'house/sources') {
+        // listar, testar, salvar e remover fontes da casa (mesmas regras do PWA)
+        const [code, out] = await sources.run(Object.assign({}, b, { house: String(b.id) }));
+        return json(res, code, out);
+      }
       if (p === 'house/device') {
         const d = b.device;
         if (!d || typeof d !== 'object') return json(res, 400, { error: 'perfil de dispositivo inválido' });

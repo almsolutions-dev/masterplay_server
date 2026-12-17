@@ -27,6 +27,7 @@ const { createAdapter } = require('./sources/adapter');
 const { createEpg } = require('./epg');
 const { createVod } = require('./vod');
 const { createAdmin } = require('./api/admin');
+const { createSourcesApi } = require('./api/sources');
 const { startMdns } = require('./mdns');
 
 const VERSION = require('../package.json').version;
@@ -46,8 +47,9 @@ function createServer(opts = {}) {
   const adapter = createAdapter({ store, dataDir });
   const epg = createEpg({ store, adapter });
   const vod = createVod({ config });
+  const sources = createSourcesApi({ store, adapter, resolveReseller: proxy.resolveReseller, port: () => info.port });
   const info = { version: VERSION, port, dataDir, mdns: 'desligado', hasPwa: () => fs.existsSync(path.join(publicDir, 'index.html')) };
-  const admin = createAdmin({ config, store, house, vod, epg, adapter, info });
+  const admin = createAdmin({ config, store, house, vod, epg, adapter, info, sources });
 
   function serveStatic(req, res, dir, rel, spa) {
     let p = decodeURIComponent(rel);
@@ -97,6 +99,7 @@ function createServer(opts = {}) {
     if (p === '/api/meta') return meta.handleMeta(req, res, urlObj);
     if (p.startsWith('/api/subs/')) return subs.handle(req, res, urlObj);
     if (p === '/api/epg') return epg.handle(req, res);
+    if (p === '/api/sources') return sources.handle(req, res);
     if (p.startsWith('/src/')) return adapter.handle(req, res, urlObj);
     if (p === '/vod' || p.startsWith('/vod/')) return vod.handle(req, res, urlObj);
     if (p.startsWith('/admin/api/')) return admin.handle(req, res, urlObj);

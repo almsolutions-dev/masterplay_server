@@ -123,6 +123,20 @@ function panelXor(b) { const o = Buffer.alloc(b.length); for (let i = 0; i < b.l
 const panelEncrypt = (s) => panelXor(Buffer.from(s, 'utf8')).toString('base64');
 const panelDecrypt = (x) => panelXor(Buffer.from(x, 'base64')).toString('utf8');
 
+/** codigo do revendedor -> { success, message, dns: [{ title, url }] } (painel do app original) */
+async function resolveReseller(code, opts = {}) {
+  const payload = { app_device_id: String(opts.appDeviceId || ''), app_type: String(opts.appType || 'tv'), version: 'reseller_dns', id_user: String(code).trim() };
+  const up = await fetch(PANEL_AUTH, { method: 'POST', headers: { 'User-Agent': 'smart-tv', 'Content-Type': 'application/json', Accept: '*/*' },
+    body: JSON.stringify({ data: panelEncrypt(JSON.stringify(payload)) }), signal: AbortSignal.timeout(20000) });
+  const text = await up.text();
+  let obj = {};
+  try { obj = JSON.parse(text); } catch (_) {}
+  let out = null;
+  if (obj && obj.data) { try { out = JSON.parse(panelDecrypt(obj.data)); } catch (_) {} }
+  else if (obj && (obj.dns || obj.message || obj.success !== undefined)) out = obj;
+  return out || { success: false, message: 'resposta inválida do painel (HTTP ' + up.status + ')', dns: [] };
+}
+
 async function handleReseller(req, res) {
   sendCors(res);
   let body = {};
@@ -147,4 +161,4 @@ async function handleReseller(req, res) {
   }
 }
 
-module.exports = { handleApiCall, handleStream, handleReseller, rewriteHls, decodeProfile, setLocalBase };
+module.exports = { handleApiCall, handleStream, handleReseller, resolveReseller, rewriteHls, decodeProfile, setLocalBase };

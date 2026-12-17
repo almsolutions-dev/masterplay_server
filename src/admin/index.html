@@ -28,8 +28,8 @@
   input, select, textarea { width:100%; background:#0c0c0f; color:var(--text); border:1px solid var(--lineHi); border-radius:10px; padding:10px 12px; font:inherit; }
   textarea { min-height:90px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; }
   input:focus, select:focus, textarea:focus { outline:none; border-color:var(--red2); }
-  button.btn { background:var(--glass); color:var(--text); border:1px solid var(--lineHi); border-radius:10px; padding:9px 16px; font:inherit; cursor:pointer; }
-  button.btn:hover { background:rgba(255,255,255,.12); }
+  .btn { white-space:nowrap; background:var(--glass); color:var(--text); border:1px solid var(--lineHi); border-radius:10px; padding:9px 16px; font:inherit; cursor:pointer; }
+  .btn:hover { background:rgba(255,255,255,.12); }
   button.primary { background:var(--red); border-color:var(--red); font-weight:600; }
   button.primary:hover { background:var(--red2); }
   button.danger { color:var(--err); border-color:rgba(248,113,113,.4); }
@@ -41,6 +41,14 @@
   .login { max-width:380px; margin:12vh auto; }
   .msg { min-height:20px; margin-top:8px; font-size:14px; } .msg.err { color:var(--err); } .msg.ok { color:var(--ok); }
   .hidden { display:none !important; }
+  a.btn { text-decoration:none; display:inline-block; }
+  .src { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .src:last-child { border-bottom:0; }
+  .src .grow { min-width:180px; }
+  .src small { display:block; color:var(--muted); word-break:break-all; }
+  .src.off b { color:var(--muted); }
+  .overlay { position:fixed; inset:0; background:rgba(0,0,0,.6); display:grid; place-items:center; padding:16px; z-index:10; }
+  .overlay .card { width:min(560px,100%); max-height:92vh; overflow:auto; background:#121215; }
   .lib { display:grid; grid-template-columns:1fr 2fr 140px auto; gap:8px; align-items:center; margin:6px 0; }
   @media (max-width:700px) { .lib { grid-template-columns:1fr; } header { flex-wrap:wrap; } nav { margin-left:0; } }
 </style>
@@ -66,6 +74,7 @@
       <button data-tab="houses">Casas</button><button data-tab="vod">Biblioteca</button><button data-tab="settings">Ajustes</button>
     </nav>
     <div class="grow"></div>
+    <a class="btn" id="back-app" href="/">← Voltar ao app</a>
     <button class="btn" id="logout">Sair</button>
   </header>
   <main>
@@ -232,8 +241,9 @@ async function houses() {
     return '<div class="card" data-i="' + i + '">' +
       '<div class="row"><h3 style="margin:0">' + esc(h.name) + '</h3><span class="pill">atualizada ' + ago(h.updatedAt) + '</span>' +
       (h.parental.pin ? '<span class="pill ok">PIN ativo</span>' : '') + '</div>' +
-      '<p class="muted">Fontes: ' + (h.sources.map((s) => esc(s.name) + ' <span class="pill">' + esc(s.type) + (s.enabled ? '' : ' · desligada') + '</span>').join(' ') || 'nenhuma') + '<br>' +
-      'Perfis: ' + (h.profiles.map((p) => esc(p.name) + (p.kids ? ' (infantil)' : '') + (p.pinLocked ? ' 🔒' : '')).join(', ') || 'nenhum') + '</p>' +
+      '<h3>Fontes</h3><div class="srcs" data-srcs><span class="muted">carregando…</span></div>' +
+      '<div class="row" style="margin:8px 0 14px"><button class="btn" data-act="src-add">+ Adicionar fonte</button></div>' +
+      '<p class="muted">Perfis: ' + (h.profiles.map((p) => esc(p.name) + (p.kids ? ' (infantil)' : '') + (p.pinLocked ? ' 🔒' : '')).join(', ') || 'nenhum') + '</p>' +
       '<details><summary style="cursor:pointer">Identidade do aparelho (headers enviados ao provedor)</summary>' +
       '<label>User-Agent</label><input data-f="userAgent" value="' + esc(d.userAgent) + '">' +
       '<div class="row"><div class="grow"><label>MAC</label><input data-f="mac" value="' + esc(d.mac) + '"></div><div class="grow"><label>Device ID</label><input data-f="deviceId" value="' + esc(d.deviceId) + '"></div>' +
@@ -246,11 +256,106 @@ async function houses() {
       '<div class="row" style="margin-top:12px">' + (h.parental.pin ? '<button class="btn" data-act="parental">Remover PIN esquecido</button>' : '') +
       '<button class="btn danger" data-act="delete">Apagar casa…</button></div><div class="msg"></div></div>';
   }).join('');
+  $$('#houses > .card').forEach((card) => drawSources(card));
+}
+// ---------- fontes da casa ----------
+const KIND = { XTREAM: 'Conta Xtream', M3U: 'Lista M3U', STALKER: 'Portal Stalker', LOCAL: 'Biblioteca deste servidor' };
+const srcApi = (h, body) => api('house/sources', Object.assign({ id: h.id }, body));
+async function drawSources(card, list) {
+  const h = houseList[+card.dataset.i], box = $('[data-srcs]', card);
+  try { list = list || (await srcApi(h, { op: 'list' })).sources; } catch (err) { box.innerHTML = '<span class="pill err">' + esc(err.message) + '</span>'; return; }
+  card._srcs = list;
+  box.innerHTML = list.length ? list.map((s, i) => {
+    const where = s.kind === 'XTREAM' ? (s.serverUrl || ('código ' + s.resellerCode)) + ' · ' + s.username : s.kind === 'M3U' ? (s.url || ('arquivo ' + s.fileName + ' (só no aparelho)')) : s.kind === 'STALKER' ? s.portal + ' · ' + s.mac : s.serverUrl;
+    return '<div class="src' + (s.enabled ? '' : ' off') + '"><div class="grow"><b>' + esc(s.name || s.serverTitle || KIND[s.kind]) + '</b> <span class="pill">' + KIND[s.kind] + '</span>' +
+      (s.main ? ' <span class="pill ok">conta principal</span>' : '') + (s.enabled ? '' : ' <span class="pill warn">desligada</span>') + '<small>' + esc(where) + '</small></div>' +
+      '<button class="btn" data-src="edit" data-si="' + i + '">Editar</button>' +
+      (s.main ? '' : '<button class="btn" data-src="toggle" data-si="' + i + '">' + (s.enabled ? 'Desligar' : 'Ligar') + '</button><button class="btn danger" data-src="remove" data-si="' + i + '">Remover</button>') + '</div>';
+  }).join('') : '<span class="muted">Nenhuma fonte.</span>';
+}
+function sourceForm(card, s) {
+  const h = houseList[+card.dataset.i];
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  const main = s && s.main;
+  ov.innerHTML = '<form class="card"><h3 style="margin-top:0">' + (s ? 'Editar fonte' : 'Adicionar fonte') + '</h3>' +
+    '<label>Tipo</label><select name="kind"' + (s ? ' disabled' : '') + '>' + Object.entries(KIND).map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join('') + '</select>' +
+    '<label>Nome (opcional)</label><input name="name" maxlength="60">' +
+    '<div data-k="XTREAM"><label>Servidor (http://host:porta) ou código do revendedor</label><input name="server"' + (main ? ' disabled' : '') + '>' +
+      '<div class="row"><div class="grow"><label>Usuário</label><input name="username" autocomplete="off"' + (main ? ' disabled' : '') + '></div><div class="grow"><label>Senha</label><input name="password" type="password" autocomplete="new-password"' + (main ? ' disabled' : '') + '></div></div>' +
+      '<label>Ao vivo</label><select name="liveExt"><option value="">Padrão do aparelho</option><option value="m3u8">HLS (.m3u8)</option><option value="ts">MPEG-TS (.ts)</option></select>' +
+      (main ? '<p class="muted">É a conta da casa: usuário, senha e servidor não mudam por aqui.</p>' : '') + '</div>' +
+    '<div data-k="M3U"><label>Endereço da lista (http/https)</label><input name="url"><label>User-Agent (opcional)</label><input name="userAgent" placeholder="VLC/3.0.20 LibVLC/3.0.20"></div>' +
+    '<div data-k="STALKER"><label>Portal</label><input name="portal" placeholder="http://portal.exemplo:8080/c/"><div class="row"><div class="grow"><label>MAC</label><input name="mac" placeholder="00:1A:79:12:34:56"></div>' +
+      '<div class="grow"><label>Fuso horário (opcional)</label><input name="timezone" placeholder="America/Sao_Paulo"></div></div></div>' +
+    '<div data-k="LOCAL"><p class="muted">Os filmes e séries das pastas da aba Biblioteca, servidos por este servidor.</p></div>' +
+    '<div data-k="XTREAM M3U STALKER"><label>Guia de programação (XMLTV, opcional)</label><input name="epgUrl" placeholder="em branco: o guia da própria fonte"></div>' +
+    '<label><input type="checkbox" name="enabled" style="width:auto" checked> Ligada (entra no catálogo)</label>' +
+    '<div class="row" style="margin-top:14px"><button type="button" class="btn" data-x>Cancelar</button><span class="grow"></span><button type="button" class="btn" data-test>Testar</button><button class="btn primary">Salvar</button></div>' +
+    '<div class="msg"></div></form>';
+  const f = $('form', ov), m = $('.msg', ov);
+  const say = (t, ok) => { m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : 'err'); };
+  let resolved = null;
+  const sync = () => { const k = f.kind.value; $$('[data-k]', f).forEach((d) => { d.hidden = !d.dataset.k.split(' ').includes(k); }); f.enabled.closest('label').hidden = !!main; };
+  if (s) {
+    f.kind.value = s.kind;
+    for (const [k, v] of Object.entries({ name: s.name, server: s.resellerCode || s.serverUrl, username: s.username, password: s.password, liveExt: s.liveExt, url: s.url,
+      userAgent: s.userAgent, portal: s.portal, mac: s.mac, timezone: s.timezone, epgUrl: s.epgUrl })) if (f[k]) f[k].value = v || '';
+    f.enabled.checked = s.enabled !== false;
+  }
+  sync();
+  f.kind.onchange = sync;
+  const data = () => ({ id: s ? s.id : undefined, kind: f.kind.value, name: f.name.value, server: f.server.value, username: f.username.value, password: f.password.value,
+    liveExt: f.liveExt.value, url: f.url.value, userAgent: f.userAgent.value, portal: f.portal.value, mac: f.mac.value, timezone: f.timezone.value, epgUrl: f.epgUrl.value,
+    enabled: f.enabled.checked, resolvedUrl: resolved && resolved.url, serverTitle: resolved && resolved.title });
+  const close = () => ov.remove();
+  $('[data-x]', ov).onclick = close;
+  $('[data-test]', ov).onclick = async () => {
+    say('Testando…', true);
+    try {
+      const r = await srcApi(h, { op: 'test', source: data() });
+      if (r.resolvedUrl) resolved = { url: r.resolvedUrl, title: r.serverTitle };
+      say('✔ ' + r.message, true);
+    } catch (err) { say(err.message); }
+  };
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    say('Salvando…', true);
+    try {
+      // codigo do revendedor: resolve no teste antes de salvar
+      if (f.kind.value === 'XTREAM' && !main && !/[.:/]/.test(f.server.value.trim()) && !resolved) {
+        const r = await srcApi(h, { op: 'test', source: data() });
+        resolved = { url: r.resolvedUrl, title: r.serverTitle };
+      }
+      const r = await srcApi(h, { op: 'save', source: data() });
+      close(); drawSources(card, r.sources);
+    } catch (err) { say(err.message); }
+  });
+  document.body.appendChild(ov);
+  f.name.focus();
 }
 $('#houses').addEventListener('click', async (e) => {
+  const sa = e.target.dataset.src;
+  if (sa) {
+    const card = e.target.closest('.card'), s = card._srcs[+e.target.dataset.si], h = houseList[+card.dataset.i];
+    try {
+      if (sa === 'edit') return sourceForm(card, s);
+      if (sa === 'toggle') {
+        const r = await srcApi(h, { op: 'save', source: Object.assign({}, s, { server: s.resellerCode || s.serverUrl, enabled: !s.enabled }) });
+        return drawSources(card, r.sources);
+      }
+      if (sa === 'remove') {
+        if (!confirm('Remover a fonte "' + (s.name || KIND[s.kind]) + '"? Os aparelhos deixam de mostrar o conteúdo dela.')) return;
+        const r = await srcApi(h, { op: 'remove', id: s.id });
+        return drawSources(card, r.sources);
+      }
+    } catch (err) { const m = $('.msg', card); m.textContent = err.message; m.className = 'msg err'; }
+    return;
+  }
   const act = e.target.dataset.act; if (!act) return;
   const card = e.target.closest('.card'), h = houseList[+card.dataset.i], m = $('.msg', card);
   const say = (t, ok) => { m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : 'err'); };
+  if (act === 'src-add') return sourceForm(card, null);
   try {
     if (act === 'device' || act === 'default') {
       let d = DEVICE_DEFAULT;
