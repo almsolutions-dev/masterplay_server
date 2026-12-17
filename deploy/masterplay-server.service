@@ -1,0 +1,20 @@
+# Copie para /etc/systemd/system/ e ajuste WorkingDirectory/User; depois:
+#   systemctl daemon-reload && systemctl enable --now masterplay-server
+[Unit]
+Description=MasterPlayServer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/masterplay-server
+ExecStart=/usr/bin/env node src/server.js
+Environment=PORT=8787
+# para reaproveitar a pasta de dados de uma instalacao antiga (ex.: /opt/sa-player/data):
+# Environment=MASTERPLAY_DATA=/opt/sa-player/data
+Restart=on-failure
+RestartSec=3
+User=root
+
+[Install]
+WantedBy=multi-user.target

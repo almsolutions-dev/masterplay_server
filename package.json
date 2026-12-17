@@ -1,0 +1,14 @@
+{
+  "name": "masterplay-server",
+  "version": "1.0.0",
+  "description": "MasterPlayServer: servidor local da casa (perfis, progresso, chaves, PWA, fontes M3U/Stalker como Xtream, guia e biblioteca de filmes/series locais). Node puro, sem dependencias.",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test",
+    "pwa": "node scripts/copy-pwa.js"
+  },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}

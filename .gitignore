@@ -1,0 +1,5 @@
+# dados da casa (contas, senhas, historico, chaves)
+/data/
+# PWA copiado do masterplay_app (scripts/copy-pwa.js)
+/public/
+node_modules/

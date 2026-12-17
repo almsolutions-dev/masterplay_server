@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MasterPlayServer · Painel</title>
+<style>
+  :root { --bg:#050505; --bg2:#111114; --glass:rgba(255,255,255,.06); --line:rgba(255,255,255,.1); --lineHi:rgba(255,255,255,.18);
+    --text:#f3f3f4; --muted:#9a9aa3; --red:#e50914; --red2:#ff2a35; --ok:#34d399; --warn:#fbbf24; --err:#f87171; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--text);
+    background:radial-gradient(1200px 600px at 10% -10%, rgba(229,9,20,.16), transparent 60%), var(--bg); min-height:100vh; }
+  header { display:flex; align-items:center; gap:14px; padding:18px 28px; border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(5,5,5,.85); backdrop-filter:blur(8px); z-index:2; }
+  .brand { font-weight:800; font-size:20px; letter-spacing:.2px; } .brand b { color:var(--red2); }
+  .brand small { font-weight:500; color:var(--muted); font-size:13px; margin-left:8px; }
+  nav { display:flex; gap:4px; margin-left:18px; flex-wrap:wrap; }
+  nav button { background:none; border:0; color:var(--muted); font:inherit; padding:8px 14px; border-radius:10px; cursor:pointer; }
+  nav button.on { color:var(--text); background:rgba(229,9,20,.16); }
+  nav button:hover { color:var(--text); }
+  .grow { flex:1; }
+  main { max-width:1080px; margin:0 auto; padding:26px 28px 60px; }
+  h2 { font-size:22px; margin:0 0 6px; } h3 { font-size:16px; margin:22px 0 8px; }
+  p.muted, .muted { color:var(--muted); }
+  .card { background:var(--glass); border:1px solid var(--line); border-radius:16px; padding:18px 20px; margin:14px 0; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+  .stat b { display:block; font-size:26px; } .stat span { color:var(--muted); font-size:13px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+  input, select, textarea { width:100%; background:#0c0c0f; color:var(--text); border:1px solid var(--lineHi); border-radius:10px; padding:10px 12px; font:inherit; }
+  textarea { min-height:90px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--red2); }
+  button.btn { background:var(--glass); color:var(--text); border:1px solid var(--lineHi); border-radius:10px; padding:9px 16px; font:inherit; cursor:pointer; }
+  button.btn:hover { background:rgba(255,255,255,.12); }
+  button.primary { background:var(--red); border-color:var(--red); font-weight:600; }
+  button.primary:hover { background:var(--red2); }
+  button.danger { color:var(--err); border-color:rgba(248,113,113,.4); }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:99px; font-size:12px; background:var(--glass); border:1px solid var(--line); color:var(--muted); }
+  .pill.ok { color:var(--ok); border-color:rgba(52,211,153,.4); } .pill.warn { color:var(--warn); border-color:rgba(251,191,36,.4); } .pill.err { color:var(--err); border-color:rgba(248,113,113,.4); }
+  table { width:100%; border-collapse:collapse; } td, th { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; } th { color:var(--muted); font-weight:500; font-size:13px; }
+  code { background:#0c0c0f; padding:2px 6px; border-radius:6px; font-size:13px; }
+  .login { max-width:380px; margin:12vh auto; }
+  .msg { min-height:20px; margin-top:8px; font-size:14px; } .msg.err { color:var(--err); } .msg.ok { color:var(--ok); }
+  .hidden { display:none !important; }
+  .lib { display:grid; grid-template-columns:1fr 2fr 140px auto; gap:8px; align-items:center; margin:6px 0; }
+  @media (max-width:700px) { .lib { grid-template-columns:1fr; } header { flex-wrap:wrap; } nav { margin-left:0; } }
+</style>
+</head>
+<body>
+<div id="auth" class="login card hidden">
+  <div class="brand">Master<b>Play</b><small>Server</small></div>
+  <h2 id="auth-title" style="margin-top:18px">Entrar no painel</h2>
+  <p class="muted" id="auth-sub"></p>
+  <form id="auth-form">
+    <label for="pw">Senha do painel</label><input id="pw" type="password" autocomplete="current-password" required minlength="6">
+    <div id="pw2-wrap" class="hidden"><label for="pw2">Repita a senha</label><input id="pw2" type="password" autocomplete="new-password"></div>
+    <div class="row" style="margin-top:14px"><button class="btn primary" type="submit">Continuar</button></div>
+    <div class="msg err" id="auth-msg"></div>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <div class="brand">Master<b>Play</b><small>Server</small></div>
+    <nav id="tabs">
+      <button data-tab="overview" class="on">Visão geral</button><button data-tab="keys">Chaves</button>
+      <button data-tab="houses">Casas</button><button data-tab="vod">Biblioteca</button><button data-tab="settings">Ajustes</button>
+    </nav>
+    <div class="grow"></div>
+    <button class="btn" id="logout">Sair</button>
+  </header>
+  <main>
+    <section data-view="overview">
+      <h2 id="ov-name">MasterPlay</h2>
+      <p class="muted">Servidor da casa: perfis, progresso, listas, chaves, PWA e biblioteca local.</p>
+      <div class="grid" id="ov-stats"></div>
+      <div class="card"><h3 style="margin-top:0">Endereços na rede</h3><div id="ov-addr" class="muted"></div>
+        <p class="muted" style="margin-bottom:0">Abra um deles no navegador da TV/celular para usar o PWA. O app Android encontra o servidor sozinho.</p></div>
+      <div class="card"><h3 style="margin-top:0">Assistindo agora</h3><div id="ov-sessions" class="muted">Ninguém.</div></div>
+      <div class="card"><h3 style="margin-top:0">Guias de programação</h3><div id="ov-epg" class="muted">Nenhum guia carregado ainda (carrega quando alguém abre o guia no PWA).</div></div>
+    </section>
+
+    <section data-view="keys" class="hidden">
+      <h2>Chaves</h2>
+      <p class="muted">Ficam só neste servidor (data/config.json). Os aparelhos usam as daqui quando não têm chave própria. Deixe em branco para remover.</p>
+      <form id="keys-form" class="card">
+        <h3 style="margin-top:0">Sinopses e elenco</h3>
+        <label>TMDB (API key v3 ou token v4) <span class="pill" data-hint="tmdbApiKey"></span></label><input name="tmdbApiKey" autocomplete="off" placeholder="sem mudança">
+        <h3>Legendas online</h3>
+        <label>Wyzie <span class="pill" data-hint="wyzieApiKey"></span></label><input name="wyzieApiKey" autocomplete="off" placeholder="sem mudança">
+        <label>OpenSubtitles: API key <span class="pill" data-hint="opensubtitlesApiKey"></span></label><input name="opensubtitlesApiKey" autocomplete="off" placeholder="sem mudança">
+        <div class="row"><div class="grow"><label>OpenSubtitles: usuário (opcional) <span class="pill" data-hint="opensubtitlesUsername"></span></label><input name="opensubtitlesUsername" autocomplete="off" placeholder="sem mudança"></div>
+          <div class="grow"><label>OpenSubtitles: senha (opcional) <span class="pill" data-hint="opensubtitlesPassword"></span></label><input name="opensubtitlesPassword" type="password" autocomplete="new-password" placeholder="sem mudança"></div></div>
+        <label>SubDL <span class="pill" data-hint="subdlApiKey"></span></label><input name="subdlApiKey" autocomplete="off" placeholder="sem mudança">
+        <div class="row" style="margin-top:14px"><button class="btn primary" type="submit">Salvar</button><button class="btn" type="button" id="keys-test">Testar legendas</button><button class="btn danger" type="button" id="keys-clear">Remover marcadas…</button></div>
+        <div class="msg" id="keys-msg"></div>
+      </form>
+    </section>
+
+    <section data-view="houses" class="hidden">
+      <h2>Casas</h2>
+      <p class="muted">Cada casa reúne fontes, perfis, histórico e controle parental. A identidade do aparelho (headers enviados ao provedor) se edita aqui.</p>
+      <div id="houses"></div>
+    </section>
+
+    <section data-view="vod" class="hidden">
+      <h2>Biblioteca local</h2>
+      <p class="muted">Pastas com filmes e séries (MP4, MKV…) servidas pela rede como uma conta Xtream em <code id="vod-url">/vod</code> (usuário e senha <code>local</code>). No app, adicione a fonte "Servidor local". Séries são reconhecidas pelo <code>S01E02</code> no nome; capas por <code>poster.jpg</code>, <code>folder.jpg</code> ou um <code>.jpg</code> com o mesmo nome do vídeo.</p>
+      <div class="card">
+        <div id="libs"></div>
+        <div class="row" style="margin-top:10px"><button class="btn" id="lib-add">Adicionar pasta</button><button class="btn primary" id="lib-save">Salvar e varrer</button><button class="btn" id="lib-rescan">Varrer de novo</button></div>
+        <div class="msg" id="vod-msg"></div>
+      </div>
+      <div class="card"><div id="vod-status" class="muted"></div></div>
+    </section>
+
+    <section data-view="settings" class="hidden">
+      <h2>Ajustes</h2>
+      <form class="card" id="name-form"><label>Nome do servidor (aparece na rede)</label>
+        <div class="row"><input name="name" maxlength="40" style="max-width:320px"><button class="btn primary">Salvar</button></div><div class="msg" id="name-msg"></div></form>
+      <form class="card" id="pass-form"><h3 style="margin-top:0">Trocar a senha do painel</h3>
+        <label>Senha atual</label><input name="current" type="password" autocomplete="current-password" required>
+        <label>Nova senha</label><input name="next" type="password" autocomplete="new-password" required minlength="6">
+        <div class="row" style="margin-top:14px"><button class="btn primary">Trocar</button></div><div class="msg" id="pass-msg"></div></form>
+      <div class="card muted" id="about"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+'use strict';
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function api(path, body) {
+  const r = await fetch('/admin/api/' + path, body === undefined ? { credentials: 'same-origin' } :
+    { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && path !== 'login' && path !== 'password') { showAuth(false); throw new Error(j.error || 'sessão expirada'); }
+  if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+  return j;
+}
+function msg(id, text, ok) { const el = $('#' + id); el.textContent = text || ''; el.className = 'msg ' + (ok ? 'ok' : 'err'); }
+const ago = (t) => { if (!t) return 'nunca'; const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'agora' : s < 3600 ? Math.round(s / 60) + ' min atrás' : s < 86400 ? Math.round(s / 3600) + ' h atrás' : Math.round(s / 86400) + ' dias atrás'; };
+const dur = (s) => (s < 3600 ? Math.round(s / 60) + ' min' : s < 86400 ? Math.round(s / 3600) + ' h' : Math.round(s / 86400) + ' dias');
+
+// ---------- login / primeira senha ----------
+let setupMode = false;
+function showAuth(setup) {
+  setupMode = setup;
+  $('#app').classList.add('hidden'); $('#auth').classList.remove('hidden');
+  $('#auth-title').textContent = setup ? 'Crie a senha do painel' : 'Entrar no painel';
+  $('#auth-sub').textContent = setup ? 'Primeiro acesso: esta senha protege as chaves, as casas e a biblioteca.' : '';
+  $('#pw2-wrap').classList.toggle('hidden', !setup);
+  $('#pw').autocomplete = setup ? 'new-password' : 'current-password';
+  setTimeout(() => $('#pw').focus(), 50);
+}
+$('#auth-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const pw = $('#pw').value;
+  if (setupMode && pw !== $('#pw2').value) return msg('auth-msg', 'As senhas não conferem.');
+  try { await api(setupMode ? 'setup' : 'login', { password: pw }); $('#pw').value = $('#pw2').value = ''; msg('auth-msg', ''); start(); }
+  catch (err) { msg('auth-msg', err.message); }
+});
+$('#logout').onclick = async () => { await api('logout', {}).catch(() => {}); showAuth(false); };
+
+// ---------- abas ----------
+let current = 'overview';
+$('#tabs').addEventListener('click', (e) => { const t = e.target.dataset.tab; if (t) go(t); });
+function go(tab) {
+  current = tab;
+  $$('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  $$('main section').forEach((s) => s.classList.toggle('hidden', s.dataset.view !== tab));
+  ({ overview, keys, houses, vod, settings })[tab]();
+}
+
+async function overview() {
+  const o = await api('overview');
+  $('#ov-name').textContent = o.name;
+  $('#ov-stats').innerHTML = [
+    [o.houses, o.houses === 1 ? 'casa' : 'casas'], [o.sessions.length, 'assistindo agora'],
+    [o.vod.movies, 'filmes na biblioteca'], [o.vod.series, 'séries na biblioteca'], [dur(o.uptime), 'no ar'],
+  ].map(([v, l]) => '<div class="card stat"><b>' + esc(v) + '</b><span>' + esc(l) + '</span></div>').join('');
+  $('#ov-addr').innerHTML = o.addresses.length ? o.addresses.map((a) => '<div><a href="' + esc(a) + '" style="color:var(--text)">' + esc(a) + '</a></div>').join('') : 'Sem rede detectada.';
+  if (!o.pwa) $('#ov-addr').innerHTML += '<p class="pill warn">PWA não instalado: rode <code>npm run pwa</code> na pasta do servidor.</p>';
+  $('#ov-sessions').innerHTML = o.sessions.length ? '<table><tr><th>Perfil</th><th>Aparelho</th><th>Assistindo</th><th>Desde</th></tr>' + o.sessions.map((s) =>
+    '<tr><td>' + esc(s.profileName) + '</td><td>' + esc(s.device) + '</td><td>' + esc(s.title) + (s.paused ? ' <span class="pill">pausado</span>' : '') + '</td><td>' + ago(s.since) + '</td></tr>').join('') + '</table>' : 'Ninguém.';
+  if (o.epg.length) $('#ov-epg').innerHTML = '<table><tr><th>Fonte</th><th>Estado</th><th>Atualizado</th></tr>' + o.epg.map((g) =>
+    '<tr><td><code>' + esc(g.key) + '</code></td><td><span class="pill ' + (g.status === 'ok' ? 'ok' : g.status === 'error' ? 'err' : 'warn') + '">' + esc(g.status) + '</span> ' + esc(g.message) + '</td><td>' + ago(g.updated) + '</td></tr>').join('') + '</table>';
+}
+
+async function keys() {
+  const k = await api('keys');
+  $$('[data-hint]').forEach((el) => { const v = k[el.dataset.hint]; el.textContent = v.env ? 'variável de ambiente' : v.set ? 'definida ' + (v.hint || '') : 'vazia'; el.className = 'pill ' + (v.set ? 'ok' : ''); });
+  $$('#keys-form input').forEach((i) => { i.value = ''; });
+}
+$('#keys-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = {};
+  $$('#keys-form input').forEach((i) => { if (i.value.trim()) body[i.name] = i.value.trim(); });
+  if (!Object.keys(body).length) return msg('keys-msg', 'Nada para salvar.');
+  try { await api('keys', body); msg('keys-msg', 'Salvo.', true); keys(); } catch (err) { msg('keys-msg', err.message); }
+});
+$('#keys-clear').onclick = async () => {
+  const names = prompt('Quais chaves remover? Escreva separado por vírgula: tmdb, wyzie, opensubtitles, subdl');
+  if (!names) return;
+  const map = { tmdb: ['tmdbApiKey'], wyzie: ['wyzieApiKey'], opensubtitles: ['opensubtitlesApiKey', 'opensubtitlesUsername', 'opensubtitlesPassword'], subdl: ['subdlApiKey'] };
+  const body = {};
+  names.split(',').map((s) => s.trim().toLowerCase()).forEach((n) => (map[n] || []).forEach((k) => { body[k] = ''; }));
+  try { await api('keys', body); msg('keys-msg', 'Removidas.', true); keys(); } catch (err) { msg('keys-msg', err.message); }
+};
+$('#keys-test').onclick = async () => {
+  msg('keys-msg', 'Testando…', true);
+  try {
+    const r = await fetch('/api/subs/test').then((x) => x.json());
+    const lines = Object.entries(r).map(([k, v]) => k + ': ' + v.msg);
+    msg('keys-msg', lines.length ? lines.join(' · ') : 'Nenhum serviço de legendas configurado.', Object.values(r).every((v) => v.ok));
+  } catch (err) { msg('keys-msg', err.message); }
+};
+
+// ---------- casas ----------
+const DEVICE_DEFAULT = { userAgent: 'Mozilla/5.0 (Linux; Android 11; BRAVIA 4K GB) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36 CrKey/1.56.500000 SmartTV',
+  deviceType: 'tv', appType: 'tv', version: '1.0.0', mac: '00:1A:79:3F:B2:7C', deviceId: 'YTFiMmMzZDRlNWY2MDcxOA==', deviceKey: 'SATV-ANDROID-3FB27C', sendIdHeaders: true,
+  extraHeaders: [{ k: 'X-Device-Model', v: 'BRAVIA 4K (Android TV)' }, { k: 'X-Device-Brand', v: 'Sony' }, { k: 'X-OS-Version', v: 'Android 11 (API 30)' }], liveExt: 'm3u8' };
+let houseList = [];
+async function houses() {
+  houseList = (await api('houses')).houses;
+  const el = $('#houses');
+  if (!houseList.length) { el.innerHTML = '<div class="card muted">Nenhuma casa ainda. Ela aparece quando um aparelho entra com uma fonte.</div>'; return; }
+  el.innerHTML = houseList.map((h, i) => {
+    const d = Object.assign({}, DEVICE_DEFAULT, h.device || {});
+    const hdrs = (d.extraHeaders || []).map((x) => x.k + ': ' + x.v).join('\n');
+    return '<div class="card" data-i="' + i + '">' +
+      '<div class="row"><h3 style="margin:0">' + esc(h.name) + '</h3><span class="pill">atualizada ' + ago(h.updatedAt) + '</span>' +
+      (h.parental.pin ? '<span class="pill ok">PIN ativo</span>' : '') + '</div>' +
+      '<p class="muted">Fontes: ' + (h.sources.map((s) => esc(s.name) + ' <span class="pill">' + esc(s.type) + (s.enabled ? '' : ' · desligada') + '</span>').join(' ') || 'nenhuma') + '<br>' +
+      'Perfis: ' + (h.profiles.map((p) => esc(p.name) + (p.kids ? ' (infantil)' : '') + (p.pinLocked ? ' 🔒' : '')).join(', ') || 'nenhum') + '</p>' +
+      '<details><summary style="cursor:pointer">Identidade do aparelho (headers enviados ao provedor)</summary>' +
+      '<label>User-Agent</label><input data-f="userAgent" value="' + esc(d.userAgent) + '">' +
+      '<div class="row"><div class="grow"><label>MAC</label><input data-f="mac" value="' + esc(d.mac) + '"></div><div class="grow"><label>Device ID</label><input data-f="deviceId" value="' + esc(d.deviceId) + '"></div>' +
+      '<div class="grow"><label>Device Key</label><input data-f="deviceKey" value="' + esc(d.deviceKey) + '"></div></div>' +
+      '<div class="row"><div class="grow"><label>Tipo</label><input data-f="deviceType" value="' + esc(d.deviceType) + '"></div><div class="grow"><label>App</label><input data-f="appType" value="' + esc(d.appType) + '"></div>' +
+      '<div class="grow"><label>Versão</label><input data-f="version" value="' + esc(d.version) + '"></div><div class="grow"><label>Ao vivo</label><select data-f="liveExt"><option value="m3u8"' + (d.liveExt !== 'ts' ? ' selected' : '') + '>HLS (.m3u8)</option><option value="ts"' + (d.liveExt === 'ts' ? ' selected' : '') + '>MPEG-TS (.ts)</option></select></div></div>' +
+      '<label><input type="checkbox" data-f="sendIdHeaders" style="width:auto"' + (d.sendIdHeaders ? ' checked' : '') + '> Enviar X-Mac / X-Device-Id / X-Device-Key / X-Device-Type</label>' +
+      '<label>Headers extras (um por linha, "Nome: valor")</label><textarea data-f="extraHeaders">' + esc(hdrs) + '</textarea>' +
+      '<div class="row" style="margin-top:10px"><button class="btn primary" data-act="device">Salvar identidade</button><button class="btn" data-act="default">Restaurar padrão</button></div></details>' +
+      '<div class="row" style="margin-top:12px">' + (h.parental.pin ? '<button class="btn" data-act="parental">Remover PIN esquecido</button>' : '') +
+      '<button class="btn danger" data-act="delete">Apagar casa…</button></div><div class="msg"></div></div>';
+  }).join('');
+}
+$('#houses').addEventListener('click', async (e) => {
+  const act = e.target.dataset.act; if (!act) return;
+  const card = e.target.closest('.card'), h = houseList[+card.dataset.i], m = $('.msg', card);
+  const say = (t, ok) => { m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : 'err'); };
+  try {
+    if (act === 'device' || act === 'default') {
+      let d = DEVICE_DEFAULT;
+      if (act === 'device') {
+        d = {};
+        $$('[data-f]', card).forEach((el) => { d[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; });
+        d.extraHeaders = d.extraHeaders.split('\n').map((l) => { const i = l.indexOf(':'); return i > 0 ? { k: l.slice(0, i).trim(), v: l.slice(i + 1).trim() } : null; }).filter(Boolean);
+      }
+      await api('house/device', { id: h.id, device: d });
+      say('Salvo. Os aparelhos usam a nova identidade ao reabrir o app.', true);
+      if (act === 'default') houses();
+    } else if (act === 'parental') {
+      if (!confirm('Remover o PIN do controle parental desta casa? As categorias marcadas continuam guardadas.')) return;
+      await api('house/parental-reset', { id: h.id }); say('PIN removido.', true); houses();
+    } else if (act === 'delete') {
+      if (prompt('Isso apaga perfis, histórico e listas desta casa neste servidor. Para confirmar, digite APAGAR') !== 'APAGAR') return;
+      await api('house/delete', { id: h.id }); houses();
+    }
+  } catch (err) { say(err.message); }
+});
+
+// ---------- biblioteca ----------
+let libs = [];
+function drawLibs() {
+  $('#libs').innerHTML = libs.length ? libs.map((l, i) => '<div class="lib" data-i="' + i + '"><input data-k="name" placeholder="Nome (ex.: Filmes)" value="' + esc(l.name) + '">' +
+    '<input data-k="path" placeholder="Pasta no servidor (ex.: D:\\Filmes ou /mnt/filmes)" value="' + esc(l.path) + '">' +
+    '<select data-k="kind"><option value="auto">Filmes e séries</option><option value="movies"' + (l.kind === 'movies' ? ' selected' : '') + '>Só filmes</option><option value="series"' + (l.kind === 'series' ? ' selected' : '') + '>Só séries</option></select>' +
+    '<button class="btn danger" data-del="' + i + '">Remover</button></div>').join('') : '<p class="muted">Nenhuma pasta ainda.</p>';
+  $$('#libs [data-k]').forEach((el) => { if (el.tagName === 'SELECT' && !libs[+el.closest('.lib').dataset.i].kind) el.value = 'auto'; });
+}
+$('#libs').addEventListener('input', (e) => { const k = e.target.dataset.k; if (k) libs[+e.target.closest('.lib').dataset.i][k] = e.target.value; });
+$('#libs').addEventListener('click', (e) => { if (e.target.dataset.del != null) { libs.splice(+e.target.dataset.del, 1); drawLibs(); } });
+$('#lib-add').onclick = () => { libs.push({ name: '', path: '', kind: 'auto' }); drawLibs(); };
+$('#lib-save').onclick = async () => { try { await api('vod', { libraries: libs }); msg('vod-msg', 'Salvo. Varrendo…', true); setTimeout(vod, 1500); } catch (err) { msg('vod-msg', err.message); } };
+$('#lib-rescan').onclick = async () => { await api('vod/rescan', {}); msg('vod-msg', 'Varrendo…', true); setTimeout(vod, 1500); };
+async function vod() {
+  const s = await api('vod');
+  libs = s.libraries.map((l) => Object.assign({}, l)); drawLibs();
+  $('#vod-url').textContent = location.origin + '/vod';
+  const st = s.stats.map((x) => { const l = s.libraries.find((y) => y.id === x.id) || {}; return '<div>' + esc(l.name || l.path) + ': ' + (x.error ? '<span class="pill err">' + esc(x.error) + '</span>' : x.movies + ' filmes, ' + x.series + ' séries (' + x.episodes + ' episódios)') + '</div>'; }).join('');
+  $('#vod-status').innerHTML = (s.scanning ? '<p>Varrendo…</p>' : '<p>Última varredura: ' + ago(s.scannedAt) + '. Total: ' + s.movies + ' filmes e ' + s.series + ' séries.</p>') + st +
+    '<p>' + (s.ffmpeg ? 'ffmpeg encontrado: ' + esc(s.ffmpeg) : 'ffmpeg não encontrado (opcional: só é preciso para converter arquivos que a TV não toca).') + '</p>';
+}
+
+async function settings() {
+  const o = await api('overview');
+  $('#name-form [name=name]').value = o.name;
+  $('#about').innerHTML = 'MasterPlayServer ' + esc(o.version) + ' · Node ' + esc(o.node) + '<br>Dados em <code>' + esc(o.dataDir) + '</code> · mDNS: ' + esc(o.mdns);
+}
+$('#name-form').addEventListener('submit', async (e) => { e.preventDefault(); try { await api('name', { name: e.target.name.value }); msg('name-msg', 'Salvo (vale na próxima vez que o servidor iniciar).', true); } catch (err) { msg('name-msg', err.message); } });
+$('#pass-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try { await api('password', { current: e.target.current.value, next: e.target.next.value }); e.target.reset(); msg('pass-msg', 'Senha trocada.', true); }
+  catch (err) { msg('pass-msg', err.message); }
+});
+
+async function start() {
+  const s = await api('state');
+  if (!s.logged) return showAuth(s.setup);
+  $('#auth').classList.add('hidden'); $('#app').classList.remove('hidden');
+  go(current);
+}
+start();
+setInterval(() => { if (current === 'overview' && !$('#app').classList.contains('hidden')) overview().catch(() => {}); }, 15000);
+</script>
+</body>
+</html>
