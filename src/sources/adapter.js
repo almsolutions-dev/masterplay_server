@@ -24,7 +24,13 @@ function createAdapter({ store, dataDir }) {
 
   const sourceOf = (house, id) => {
     const a = store.find(house);
-    return a && (a.sources || []).find((s) => s.id === id);
+    if (!a) return null;
+    const s = (a.sources || []).find((x) => x.id === id);
+    if (s) return s;
+    // casa criada so pelo PWA (sem lista de fontes): a conta principal e a fonte "main"
+    const c = a.credentials;
+    if (id === 'main' && c && c.serverUrl && c.username) return { id: 'main', type: 'XTREAM', name: c.serverTitle || 'Principal', enabled: true, serverUrl: c.serverUrl, username: c.username, password: c.password || '' };
+    return null;
   };
   const safe = (s) => String(s).replace(/[^\w.-]+/g, '_');
   // muda quando a fonte e editada (outra URL/MAC): descarta o cache

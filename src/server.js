@@ -116,8 +116,11 @@ function createServer(opts = {}) {
   return {
     server, store, config, info,
     listen(cb) {
-      server.listen(port, opts.host || process.env.HOST || '0.0.0.0', () => {
+      const host = opts.host || process.env.HOST || '0.0.0.0';
+      server.listen(port, host, () => {
         info.port = server.address().port;
+        const self = host === '0.0.0.0' || host === '::' ? '127.0.0.1' : host.includes(':') ? '[' + host + ']' : host;
+        proxy.setLocalBase('http://' + self + ':' + info.port);
         if (opts.mdns !== false && process.env.MASTERPLAY_MDNS !== '0') { mdns = startMdns({ port: server.address().port, name: config.serverName() }); info.mdns = 'anunciando _masterplay._tcp'; }
         cb && cb(server.address().port);
       });

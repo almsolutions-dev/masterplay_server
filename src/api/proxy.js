@@ -34,6 +34,11 @@ function profileFromHeaders(req) {
   return headers;
 }
 
+// caminhos do proprio servidor (/src, /vod) que o PWA manda pelo proxy de stream
+let localBase = '';
+function setLocalBase(u) { localBase = u; }
+const localTarget = (t) => (localBase && /^\/(src|vod)\//.test(t) ? localBase + t : t);
+
 function isAllowedUpstream(u) {
   try { const url = new URL(u); return url.protocol === 'http:' || url.protocol === 'https:'; } catch (_) { return false; }
 }
@@ -70,7 +75,7 @@ function rewriteHls(text, baseUrl, profileParam) {
 }
 
 async function handleStream(req, res, urlObj) {
-  const target = b64urlDecode(urlObj.searchParams.get('u') || '');
+  const target = localTarget(b64urlDecode(urlObj.searchParams.get('u') || ''));
   const profileParam = urlObj.searchParams.get('p') || '';
   if (!isAllowedUpstream(target)) { res.writeHead(400); return res.end('invalid target url'); }
   const headers = Object.assign({ 'User-Agent': 'smart-tv', Accept: '*/*' }, decodeProfile(profileParam));
@@ -142,4 +147,4 @@ async function handleReseller(req, res) {
   }
 }
 
-module.exports = { handleApiCall, handleStream, handleReseller, rewriteHls, decodeProfile };
+module.exports = { handleApiCall, handleStream, handleReseller, rewriteHls, decodeProfile, setLocalBase };

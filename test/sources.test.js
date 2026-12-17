@@ -54,6 +54,12 @@ test('lista M3U vira API Xtream para o PWA, com guia', async () => {
     assert.equal(r.status, 302);
     assert.equal(r.headers.get('location'), 'http://cdn.example/live/2.m3u8?token=abc');
 
+    assert.equal(ls[0].container_extension, 'ts');
+    assert.equal(ls[1].container_extension, 'm3u8');
+    // o PWA manda o caminho /src pelo proxy de stream: o servidor resolve e segue o redirecionamento
+    const viaProxy = await t.get('/api/stream?u=' + encodeURIComponent(Buffer.from('/src/h1/s1/live/x/y/999.ts').toString('base64')));
+    assert.equal(viaProxy.status, 404);
+
     // get.php reconstroi a lista
     const m = await t.get('/src/h1/s1/get.php?username=x&password=y');
     assert.match(m.body, /#EXTINF:-1 tvg-id="um.br"/);
@@ -66,6 +72,11 @@ test('lista M3U vira API Xtream para o PWA, com guia', async () => {
     assert.equal(e.items[ls[0].stream_id][0].title, 'Jornal');
     assert.equal(e.items[ls[0].stream_id][0].desc, 'Notícias & tempo');
     assert.equal(e.items[ls[1].stream_id][0].title, 'Novela');
+
+    // casa criada so pelo PWA: a conta principal serve de fonte "main" para o guia
+    await t.post('/api/account', { id: 'h2', credentials: { serverUrl: up.url, username: 'u', password: 'p' } });
+    const g = await t.post('/api/epg', { house: 'h2', source: 'main', channels: [] });
+    assert.notEqual(g.message, 'fonte não encontrada');
   } finally { await t.stop(); await up.close(); }
 });
 

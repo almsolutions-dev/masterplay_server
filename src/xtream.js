@@ -37,8 +37,10 @@ function serverInfo(req) {
 const cats = (list) => (list || []).map((c) => ({ category_id: String(c.id), category_name: c.name, parent_id: 0 }));
 const byCat = (list, catId) => (catId ? list.filter((i) => String(i.cat) === String(catId)) : list);
 
+// extensao do endereco original (o PWA escolhe o player por ela; o servidor so redireciona)
+const urlExt = (u) => { const m = /\.(m3u8|ts|mp4|mkv|flv|mpd)$/i.exec(String(u || '').split(/[?#|]/)[0]); return m ? m[1].toLowerCase() : ''; };
 function liveRow(i, n) {
-  return { num: +i.num || n + 1, name: i.name, stream_type: 'live', stream_id: i.id, stream_icon: i.icon || '', epg_channel_id: i.epg || null,
+  return { num: +i.num || n + 1, container_extension: urlExt(i.url), name: i.name, stream_type: 'live', stream_id: i.id, stream_icon: i.icon || '', epg_channel_id: i.epg || null,
     added: String(i.added || 0), category_id: String(i.cat), custom_sid: '', tv_archive: 0, direct_source: '', tv_archive_duration: 0 };
 }
 function vodRow(i, n) {
