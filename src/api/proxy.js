@@ -8,6 +8,7 @@
  */
 const { Readable, pipeline } = require('stream');
 const { sendCors, json, readBody, b64urlDecode } = require('../util');
+const { isApple } = require('../mkv');
 
 function decodeProfile(p) {
   try {
@@ -79,7 +80,11 @@ async function handleStream(req, res, urlObj) {
   const profileParam = urlObj.searchParams.get('p') || '';
   if (!isAllowedUpstream(target)) { res.writeHead(400); return res.end('invalid target url'); }
   const headers = Object.assign({ 'User-Agent': 'smart-tv', Accept: '*/*' }, decodeProfile(profileParam));
-  if (localBase && target.startsWith(localBase)) headers['X-Masterplay-Interno'] = '1'; // nao conta em dobro nas metricas
+  // biblioteca local (/vod): nao conta em dobro nas metricas, e diz se quem toca e um aparelho da Apple (sem MKV)
+  if (/\/vod\/(movie|series|hls|art)\//.test(new URL(target).pathname)) {
+    headers['X-Masterplay-Interno'] = '1';
+    if (isApple(req.headers['user-agent'])) headers['X-Masterplay-Player'] = 'apple';
+  }
   if (req.headers.range) headers.Range = req.headers.range;
   // o cliente pode desistir a qualquer momento (Safari cancela muitos pedidos por faixa): sempre
   // aborta o pedido ao provedor, senao a conexao fica presa e o provedor (limite de conexoes) para

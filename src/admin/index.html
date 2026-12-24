@@ -189,7 +189,7 @@
         <div class="stack two"><button class="btn primary" data-newfolder><i data-ico="plus"></i>Criar pasta nova</button><button class="btn" id="lib-add"><i data-ico="folder"></i>Usar pasta existente</button></div>
         <div class="card stack"><div class="row"><div class="grow"><h2>Atualização</h2><p class="muted small" id="vod-status"></p></div><button class="btn sm" id="lib-rescan"><i data-ico="refresh"></i>Atualizar</button></div></div>
         <details class="card" style="padding-block:6px"><summary><span class="grow">Como organizar e usar em outros apps</span><i data-ico="chevron"></i></summary><div class="stack small muted" style="padding:4px 0 12px">
-          <p><b>Séries:</b> use <code>S01E02</code> no nome do vídeo e uma pasta com o nome da série.</p><p><b>Capas:</b> coloque <code>poster.jpg</code> ou <code>folder.jpg</code> na pasta, ou um <code>.jpg</code> com o mesmo nome do vídeo.</p>
+          <p><b>Séries:</b> use <code>S01E02</code> no nome do vídeo e uma pasta com o nome da série.</p><p><b>Capas:</b> se faltar, o servidor busca no TMDB pelo nome e ano e salva junto do vídeo (precisa da chave em Chaves). Para usar a sua, coloque <code>poster.jpg</code> ou <code>folder.jpg</code> na pasta, ou um <code>.jpg</code> com o mesmo nome do vídeo.</p>
           <p><b>No app MasterPlay:</b> adicione a fonte "Servidor local".</p><p><b>Em outros apps Xtream:</b> servidor <code id="vod-url"></code>, usuário <code>local</code>, senha <code>local</code>.</p><p id="vod-ffmpeg"></p></div></details>
       </section>
 
@@ -552,7 +552,7 @@ $('#fi-list').addEventListener('click', (e) => {
       $('input', d).select();
     } },
     { icon: 'trash', label: 'Excluir', danger: true, run() {
-      formSheet({ title: f.dir ? 'Excluir a pasta inteira?' : 'Excluir este arquivo?', text: '"' + f.name + '"' + (f.dir ? ' e tudo o que há nela serão apagados' : ' será apagado') + ' do servidor. Não dá para desfazer.', ok: 'Excluir', danger: true,
+      formSheet({ title: f.dir ? 'Excluir a pasta inteira?' : 'Excluir este arquivo?', text: '"' + f.name + '"' + (f.dir ? ' e tudo o que há nela serão apagados' : f.video ? ' e a capa dele serão apagados' : ' será apagado') + ' do servidor. Não dá para desfazer.', ok: 'Excluir', danger: true,
         async run() { await api('files/delete', body); toast('Excluído.'); await reload(); } });
     } }]);
 });

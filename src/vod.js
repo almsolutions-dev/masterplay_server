@@ -7,6 +7,7 @@
  *   /vod/player_api.php   catalogo (filmes por pasta/nome/ano; series por SxxEyy)
  *   /vod/get.php          tudo em M3U
  *   /vod/movie|series/<u>/<p>/<id>.<ext>   o arquivo, com Range
+ *   /vod/hls/<tipo>/<id>/...  o mesmo MKV em HLS, para iPhone/iPad/Safari (mkv.js)
  *   /vod/art/<id>         capa (poster.jpg/folder.jpg/cover.jpg ou <nome-do-arquivo>.jpg)
  */
 const fs = require('fs');
@@ -14,6 +15,7 @@ const path = require('path');
 const { execFile } = require('child_process');
 const { fnv32, sendCors, sendFile, MIME, json } = require('./util');
 const xtream = require('./xtream');
+const mkv = require('./mkv');
 
 const VIDEO = new Set(['.mp4', '.mkv', '.avi', '.m4v', '.mov', '.webm', '.ts', '.m2ts', '.mpg', '.mpeg', '.wmv']);
 const IMG = ['.jpg', '.jpeg', '.png', '.webp'];
@@ -59,9 +61,11 @@ function walk(root, onFile, limits = { files: 100000, depth: 10 }) {
 }
 
 /** varre as bibliotecas -> catalogo do emulador Xtream + mapa de capas */
-function scan(libraries) {
+function scan(libraries, coversDir) {
   const cat = { name: 'Biblioteca local', live: { cats: [], items: [] }, vod: { cats: [], items: [] }, series: { cats: [], shows: [] } };
   const art = new Map();
+  const wanted = []; // sem capa: procurar no TMDB
+  const saved = (id) => { const f = coversDir && path.join(coversDir, id + '.jpg'); return f && fs.existsSync(f) ? f : ''; };
   const stats = [];
   for (const lib of libraries || []) {
     const root = path.resolve(lib.path || '');
@@ -90,7 +94,8 @@ function scan(libraries) {
         let s = shows.get(key);
         if (!s) {
           s = { id: fnv32('s|' + lib.id + '|' + key), name: showName, cat: catId, episodes: [], added: 0, cover: '' };
-          const a = findArt(showDir, '') || findArt(dir, '');
+          const a = findArt(showDir, '') || findArt(dir, '') || saved(s.id);
+          if (!a) wanted.push({ id: s.id, kind: 'tv', title: showName, year: titleYear(parts.length > 1 ? parts[0] : base).year, to: parts.length > 1 ? path.join(showDir, 'poster.jpg') : '' });
           if (a) { art.set(String(s.id), a); s.cover = '/vod/art/' + s.id; }
           shows.set(key, s);
         }
@@ -106,7 +111,8 @@ function scan(libraries) {
         const ty = titleYear(generic ? path.basename(dir) : base);
         if (!ty.year && path.resolve(dir) !== root) { const d = titleYear(path.basename(dir)); if (d.year && d.title.toLowerCase().startsWith(ty.title.toLowerCase().slice(0, 4))) ty.year = d.year; }
         const id = fnv32('m|' + lib.id + '|' + rel);
-        const a = findArt(dir, base) || (path.resolve(dir) !== root ? findArt(dir, '') : '');
+        const a = findArt(dir, base) || (path.resolve(dir) !== root ? findArt(dir, '') : '') || saved(id);
+        if (!a) wanted.push({ id, kind: 'movie', title: ty.title, year: ty.year, to: path.join(dir, base + '.jpg') });
         if (a) art.set(String(id), a);
         cat.vod.items.push({ id, name: ty.year ? ty.title + ' (' + ty.year + ')' : ty.title, year: ty.year, cat: catId, ext, file, added: mtime, icon: a ? '/vod/art/' + id : '' });
         movies++;
@@ -121,7 +127,7 @@ function scan(libraries) {
     stats.push({ id: lib.id, files: n, movies, series: shows.size, episodes });
   }
   cat.vod.items.sort((a, b) => b.added - a.added);
-  return { cat, art, stats };
+  return { cat, art, stats, wanted };
 }
 
 /** capas com o endereco completo (o app Android nao resolve caminho relativo) */
@@ -134,7 +140,7 @@ function absolute(cat, host) {
   };
 }
 
-function createVod({ config }) {
+function createVod({ config, covers }) {
   let state = { cat: { live: { cats: [], items: [] }, vod: { cats: [], items: [] }, series: { cats: [], shows: [] } }, art: new Map(), stats: [], scannedAt: 0, scanning: false };
   let ffmpeg = null;
   execFile('ffmpeg', ['-version'], { timeout: 5000 }, (err, out) => { ffmpeg = err ? '' : String(out).split('\n')[0]; });
@@ -144,13 +150,38 @@ function createVod({ config }) {
     state.scanning = true;
     // varredura sincrona em fila curta: bibliotecas grandes levam alguns segundos
     setImmediate(() => {
-      try { const r = scan(config.read().vodLibraries || []); state = Object.assign(state, r, { scannedAt: Date.now() }); }
+      try { const r = scan(config.read().vodLibraries || [], covers && covers.dir); state = Object.assign(state, r, { scannedAt: Date.now() }); }
       catch (e) { console.error('falha na varredura da biblioteca:', e.message); }
       state.scanning = false;
+      if (covers && state.wanted && state.wanted.length) covers.fill(state.wanted).then((n) => { if (n) rescan(); });
     });
   }
   rescan();
   setInterval(rescan, 6 * 3600e3).unref();
+
+  // ---------- MKV em aparelhos da Apple ----------
+  async function appleMkv(req, res, item, st, kind) {
+    if (item.ext !== 'mkv' || !(req.headers['x-masterplay-player'] === 'apple' || mkv.isApple(req.headers['user-agent']))) return false;
+    try {
+      const body = mkv.playlist(await mkv.plan(item.file, st), '/vod/hls/' + kind + '/' + item.id);
+      res.writeHead(200, { 'Content-Type': 'application/vnd.apple.mpegurl', 'Cache-Control': 'no-store' }); res.end(body);
+    } catch (e) {
+      console.error('não dá para tocar "' + path.basename(item.file) + '" em iPhone/Safari:', e.message);
+      json(res, 415, { error: 'este arquivo não toca em iPhone/Safari (' + e.message + ')' });
+    }
+    return true;
+  }
+  async function hls(res, [, kind, id, init, n]) {
+    sendCors(res);
+    const list = kind === 'movie' ? state.cat.vod.items : state.cat.series.shows.flatMap((s) => s.episodes);
+    const item = list.find((i) => String(i.id) === id && i.ext === 'mkv');
+    if (!item) { res.writeHead(404); return res.end(); }
+    try {
+      const m = await mkv.plan(item.file, fs.statSync(item.file)), body = init ? m.init : await mkv.segment(m, +n);
+      if (!body) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Length': body.length, 'Cache-Control': 'private, max-age=3600' }); res.end(body);
+    } catch (e) { console.error('trecho de "' + path.basename(item.file) + '":', e.message); if (!res.headersSent) { res.writeHead(500); res.end(); } }
+  }
 
   async function handle(req, res, urlObj) {
     const p = urlObj.pathname;
@@ -168,7 +199,9 @@ function createVod({ config }) {
       catch (_) { res.writeHead(404); res.end(); }
       return true;
     }
-    if (await xtream.stream(req, res, rest, state.cat)) return true;
+    const hm = /^\/hls\/(movie|series)\/(\d+)\/(?:(init)\.mp4|(\d+)\.m4s)$/.exec(rest);
+    if (hm) { await hls(res, hm); return true; }
+    if (await xtream.stream(req, res, rest, state.cat, (item, st, kind) => appleMkv(req, res, item, st, kind))) return true;
     sendCors(res); json(res, 404, { error: 'não encontrado' });
     return true;
   }
@@ -178,7 +211,7 @@ function createVod({ config }) {
       movies: state.cat.vod.items.length, series: state.cat.series.shows.length, ffmpeg };
   }
 
-  return { handle, rescan, status };
+  return { handle, rescan, status, hasArt: (id) => state.art.has(String(id)) };
 }
 
 module.exports = { createVod, scan, titleYear, VIDEO };

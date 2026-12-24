@@ -96,6 +96,9 @@ function createLibrary({ config, vod, downloads, dataDir }) {
     return { target, st: fs.lstatSync(target) };
   }
 
+  /** a capa que acompanha o video: mesmo nome, .jpg */
+  const cover = (f, st) => { const e = path.extname(f); return st.isFile() && VIDEO.has(e.toLowerCase()) ? f.slice(0, -e.length) + '.jpg' : ''; };
+
   const rename = (b) => guard(async () => {
     const { target, st } = editable(b);
     const name = String(b.name || '').trim();
@@ -108,14 +111,17 @@ function createLibrary({ config, vod, downloads, dataDir }) {
       let ex = null; try { ex = fs.lstatSync(to); } catch (_) {}
       if (ex && !(ex.ino === st.ino && ex.dev === st.dev && to.toLowerCase() === target.toLowerCase())) throw fail(409, 'já existe "' + final + '" nesta pasta');
       fs.renameSync(target, to);
+      const c = cover(target, st);
+      if (c && fs.existsSync(c) && !fs.existsSync(cover(to, st))) try { fs.renameSync(c, cover(to, st)); } catch (_) {}
       vod.rescan();
     }
     return { ok: true, name: final };
   });
 
   const remove = (b) => guard(async () => {
-    const { target } = editable(b);
+    const { target, st } = editable(b);
     await fs.promises.rm(target, { recursive: true });
+    if (cover(target, st)) await fs.promises.rm(cover(target, st), { force: true });
     vod.rescan();
     return { ok: true };
   });

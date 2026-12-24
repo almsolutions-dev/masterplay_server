@@ -11,7 +11,26 @@ const { sendCors, json, readBody } = require('../util');
 const PRESENCE_TTL = 40000;
 const KICK_TTL = 60000;
 
-function createHouse({ store, config, dataDir }) {
+/*
+ * O PWA guarda uma copia da capa ao assistir, favoritar ou por numa lista. Se o titulo da biblioteca
+ * local ainda nao tinha capa naquela hora, a copia fica vazia: completa na leitura, sem mudar o banco.
+ */
+function localCover(account, hasArt) {
+  const bases = new Map(); // prefixo do id -> endereco da biblioteca ("" = fonte principal, sem prefixo)
+  for (const s of (account && account.sources) || []) {
+    const u = String((s && s.serverUrl) || '').replace(/\/+$/, '');
+    if (/^https?:\/\/[^/]+\/vod$/i.test(u)) bases.set(s.id === 'main' || s.legacyIds ? '' : String(s.id), u);
+  }
+  return (o, field, id) => {
+    if (!o || o[field] || !id) return o;
+    const [, sid, n] = /^(?:(.+)~)?(\d+)$/.exec(String(id)) || [];
+    const base = n && bases.get(sid || '');
+    return base && hasArt(n) ? Object.assign({}, o, { [field]: base + '/art/' + n }) : o;
+  };
+}
+const mapValues = (o, fn) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, fn(v)]));
+
+function createHouse({ store, config, dataDir, hasArt = () => false }) {
   const PRESENCE = new Map(); // accountId -> Map(sid -> sessao)
   const KICKS = new Map();    // sid -> { id, by, ts }
 
@@ -77,7 +96,8 @@ function createHouse({ store, config, dataDir }) {
     if (req.method === 'GET') {
       const a = store.find(urlObj.searchParams.get('id') || '');
       const pid = urlObj.searchParams.get('profile') || '';
-      return json(res, 200, { items: (a && a.watch && a.watch[pid]) || {} });
+      const cover = localCover(a, hasArt);
+      return json(res, 200, { items: mapValues(a && a.watch && a.watch[pid], (w) => cover(w, 'icon', w && (w.kind === 'series' ? w.seriesId : w.streamId))) });
     }
     if (req.method === 'POST') {
       const b = await body(req);
@@ -108,7 +128,9 @@ function createHouse({ store, config, dataDir }) {
     if (req.method === 'GET') {
       const a = store.find(urlObj.searchParams.get('id') || '');
       const pr = (a && a.prefs && a.prefs[urlObj.searchParams.get('profile') || '']) || {};
-      return json(res, 200, { favs: pr.favs || {}, lists: pr.lists || [] });
+      const cover = localCover(a, hasArt);
+      const lists = (pr.lists || []).map((l) => (l && Array.isArray(l.items) ? Object.assign({}, l, { items: l.items.map((e) => cover(e, 'icon', e && e.id)) }) : l));
+      return json(res, 200, { favs: pr.favs || {}, lists });
     }
     if (req.method === 'POST') {
       const b = await body(req);

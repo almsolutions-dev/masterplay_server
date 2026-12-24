@@ -65,13 +65,16 @@ No painel → Biblioteca, adicione as pastas. As regras de leitura são:
 
 - **Filmes:** o nome e o ano vêm do arquivo ou da pasta (`Matrix (1999)/Matrix.1999.1080p.mkv` → *Matrix (1999)*).
 - **Séries:** pelo `S01E02` (ou `1x02`) no nome. A série é a primeira pasta dentro da biblioteca.
+- **Capas que faltam:** com a chave do TMDB, o servidor procura pelo nome e ano e salva junto do vídeo.
 - **Capas:** `poster.jpg`, `folder.jpg`, `cover.jpg` ou um `.jpg` com o mesmo nome do vídeo.
 
 No app, adicione a fonte **Servidor local**. Em outros apps Xtream, use
 `http://<ip>:8787/vod` com usuário e senha `local`. A lista completa em M3U está em `/vod/get.php`.
 
-O ffmpeg é opcional: o painel só informa se ele existe. Os arquivos são servidos como estão, e a TV
-precisa saber tocar o formato.
+Os arquivos são servidos como estão, e o aparelho precisa saber tocar o formato. A exceção é o MKV em
+iPhone, iPad e Safari, que não abrem esse formato: o servidor o entrega em HLS, sem recodificar, quando o vídeo
+é H.264/HEVC e o áudio é AAC, AC-3, E-AC-3 ou MP3 (uma faixa: a em português, senão a padrão). O ffmpeg é
+opcional: o painel só informa se ele existe.
 
 ## Downloads e arquivos
 

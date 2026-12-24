@@ -120,7 +120,7 @@ function getPhp(req, res, urlObj, cat, base) {
 }
 
 /** /live|movie|series/<u>/<p>/<id>.<ext> -> arquivo do disco, redirecionamento ou link gerado */
-async function stream(req, res, rest, cat) {
+async function stream(req, res, rest, cat, onFile) {
   const m = /^\/(live|movie|series)\/[^/]+\/[^/]+\/([^/.]+)(?:\.[A-Za-z0-9]+)?$/.exec(rest) || /^\/[^/]+\/[^/]+\/([^/.]+)(?:\.[A-Za-z0-9]+)?$/.exec(rest);
   if (!m) return false;
   const kind = m.length === 3 ? m[1] : 'live';
@@ -134,6 +134,7 @@ async function stream(req, res, rest, cat) {
   if (item.file) {
     let st;
     try { st = fs.statSync(item.file); } catch (_) { res.writeHead(404); res.end('arquivo não encontrado'); return true; }
+    if (onFile && await onFile(item, st, kind)) return true;
     sendFile(req, res, fs, item.file, st, MIME[path.extname(item.file).toLowerCase()] || 'application/octet-stream');
     return true;
   }

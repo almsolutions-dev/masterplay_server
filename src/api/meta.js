@@ -34,7 +34,7 @@ function createMeta({ config }) {
     if (key.length > 60) headers.Authorization = 'Bearer ' + key; else u.searchParams.set('api_key', key);
     return getJson(u.toString(), headers);
   }
-  const TMDB_IMG = 'https://image.tmdb.org/t/p/';
+  const TMDB_IMG = process.env.TMDB_IMG_BASE || 'https://image.tmdb.org/t/p/';
   const img = (p, size) => (p ? TMDB_IMG + size + p : '');
   const normTitle = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   function pickResult(results, q, year, dateKey) {
@@ -179,6 +179,14 @@ function createMeta({ config }) {
     }
   }
 
+  /** detalhes pelo nome (capas da biblioteca local), com o mesmo cache */
+  async function lookup(kind, q, year) {
+    const ck = kind + '|' + normTitle(q) + '|' + (year || '');
+    let v = metaCacheGet(ck);
+    if (v === undefined) { v = await tmdbDetails(kind, q, year); metaCacheSet(ck, v); }
+    return v;
+  }
+
   // ids do titulo (TMDB / IMDb) para as legendas: mesmo cache do /api/meta
   async function resolveIds(kind, q, year, tmdbId) {
     const ck = kind + '|' + (tmdbId || normTitle(q) + '|' + year);
@@ -192,7 +200,7 @@ function createMeta({ config }) {
     return { tmdbId: v.tmdbId || tmdbId || '', imdbId: v.imdbId || '' };
   }
 
-  return { handleMeta, resolveIds };
+  return { handleMeta, resolveIds, lookup, hasKey: () => !!tmdbKey() };
 }
 
 module.exports = { createMeta };

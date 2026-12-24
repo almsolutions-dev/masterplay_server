@@ -27,6 +27,7 @@ const { createHouse } = require('./api/house');
 const { createMeta } = require('./api/meta');
 const { createAdapter } = require('./sources/adapter');
 const { createEpg } = require('./epg');
+const { createCovers } = require('./covers');
 const { createVod } = require('./vod');
 const { createDownloads } = require('./downloads');
 const { createHealth, explain } = require('./problems');
@@ -47,12 +48,12 @@ function createServer(opts = {}) {
 
   const store = createStore(dataDir);
   const config = createConfig(dataDir);
-  const house = createHouse({ store, config, dataDir });
+  const house = createHouse({ store, config, dataDir, hasArt: (id) => vod.hasArt(id) });
   const meta = createMeta({ config });
   const subs = require('./subs')({ dataDir, resolveIds: meta.resolveIds, sendCors });
   const adapter = createAdapter({ store, dataDir });
   const epg = createEpg({ store, adapter });
-  const vod = createVod({ config });
+  const vod = createVod({ config, covers: createCovers({ dataDir, meta }) });
   const downloads = createDownloads({ dataDir, config, vod });
   const metrics = createMetrics({ dataDir, house, store });
   const health = createHealth({ dataDir, config });
