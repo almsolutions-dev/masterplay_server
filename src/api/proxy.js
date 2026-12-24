@@ -79,6 +79,7 @@ async function handleStream(req, res, urlObj) {
   const profileParam = urlObj.searchParams.get('p') || '';
   if (!isAllowedUpstream(target)) { res.writeHead(400); return res.end('invalid target url'); }
   const headers = Object.assign({ 'User-Agent': 'smart-tv', Accept: '*/*' }, decodeProfile(profileParam));
+  if (localBase && target.startsWith(localBase)) headers['X-Masterplay-Interno'] = '1'; // nao conta em dobro nas metricas
   if (req.headers.range) headers.Range = req.headers.range;
   // o cliente pode desistir a qualquer momento (Safari cancela muitos pedidos por faixa): sempre
   // aborta o pedido ao provedor, senao a conexao fica presa e o provedor (limite de conexoes) para

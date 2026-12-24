@@ -2,229 +2,634 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050505">
 <title>MasterPlayServer · Painel</title>
 <style>
+  /* mobile first: a base e o celular; o desktop so acrescenta (min-width) */
   :root { --bg:#050505; --bg2:#111114; --glass:rgba(255,255,255,.06); --line:rgba(255,255,255,.1); --lineHi:rgba(255,255,255,.18);
-    --text:#f3f3f4; --muted:#9a9aa3; --red:#e50914; --red2:#ff2a35; --ok:#34d399; --warn:#fbbf24; --err:#f87171; }
+    --text:#f3f3f4; --muted:#a3a3ac; --red:#e50914; --red2:#ff2a35; --ok:#34d399; --warn:#fbbf24; --err:#f87171;
+    --top:calc(56px + env(safe-area-inset-top)); --side:max(16px, env(safe-area-inset-left)); }
   * { box-sizing:border-box; }
-  body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--text);
-    background:radial-gradient(1200px 600px at 10% -10%, rgba(229,9,20,.16), transparent 60%), var(--bg); min-height:100vh; }
-  header { display:flex; align-items:center; gap:14px; padding:18px 28px; border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(5,5,5,.85); backdrop-filter:blur(8px); z-index:2; }
-  .brand { font-weight:800; font-size:20px; letter-spacing:.2px; } .brand b { color:var(--red2); }
-  .brand small { font-weight:500; color:var(--muted); font-size:13px; margin-left:8px; }
-  nav { display:flex; gap:4px; margin-left:18px; flex-wrap:wrap; }
-  nav button { background:none; border:0; color:var(--muted); font:inherit; padding:8px 14px; border-radius:10px; cursor:pointer; }
-  nav button.on { color:var(--text); background:rgba(229,9,20,.16); }
-  nav button:hover { color:var(--text); }
-  .grow { flex:1; }
-  main { max-width:1080px; margin:0 auto; padding:26px 28px 60px; }
-  h2 { font-size:22px; margin:0 0 6px; } h3 { font-size:16px; margin:22px 0 8px; }
-  p.muted, .muted { color:var(--muted); }
-  .card { background:var(--glass); border:1px solid var(--line); border-radius:16px; padding:18px 20px; margin:14px 0; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
-  .stat b { display:block; font-size:26px; } .stat span { color:var(--muted); font-size:13px; }
-  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
-  input, select, textarea { width:100%; background:#0c0c0f; color:var(--text); border:1px solid var(--lineHi); border-radius:10px; padding:10px 12px; font:inherit; }
-  textarea { min-height:90px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; }
-  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--red2); }
-  .btn { white-space:nowrap; background:var(--glass); color:var(--text); border:1px solid var(--lineHi); border-radius:10px; padding:9px 16px; font:inherit; cursor:pointer; }
-  .btn:hover { background:rgba(255,255,255,.12); }
-  button.primary { background:var(--red); border-color:var(--red); font-weight:600; }
-  button.primary:hover { background:var(--red2); }
-  button.danger { color:var(--err); border-color:rgba(248,113,113,.4); }
-  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-  .pill { display:inline-block; padding:2px 10px; border-radius:99px; font-size:12px; background:var(--glass); border:1px solid var(--line); color:var(--muted); }
+  html { -webkit-text-size-adjust:100%; color-scheme:dark; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--text); min-height:100dvh;
+    background:radial-gradient(900px 480px at 10% -10%, rgba(229,9,20,.16), transparent 60%) no-repeat, var(--bg); }
+  body:has(dialog[open]) { overflow:hidden; }
+  h1, h2, h3, p { margin:0; } h1 { font-size:24px; line-height:1.2; letter-spacing:-.3px; } h2 { font-size:17px; line-height:1.3; } h3 { font-size:15px; }
+  .muted { color:var(--muted); } small, .small { font-size:14px; } .hidden, [hidden] { display:none !important; }
+  code { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; color:var(--muted); overflow-wrap:anywhere; }
+  a { color:var(--text); }
+  svg.i { width:22px; height:22px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  :focus-visible { outline:2px solid var(--red2); outline-offset:2px; }
+  .stack { display:grid; gap:14px; grid-template-columns:minmax(0,1fr); } .grow { flex:1; min-width:0; }
+  .row { display:flex; align-items:center; gap:12px; } .wrap { flex-wrap:wrap; }
+
+  /* botoes e campos: 48px de toque; 16px de fonte (menor que isso o iPhone da zoom) */
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:10px 18px; border-radius:12px; border:1px solid var(--lineHi);
+    background:var(--glass); color:var(--text); font:inherit; font-weight:600; text-decoration:none; cursor:pointer; touch-action:manipulation; }
+  .btn.primary { background:var(--red); border-color:var(--red); } .btn.danger { color:var(--err); border-color:rgba(248,113,113,.4); } .btn.block { width:100%; }
+  .btn.sm { min-height:44px; padding:8px 14px; font-size:15px; }
+  .btn:disabled { opacity:.55; cursor:default; }
+  .icon { display:grid; place-items:center; width:48px; height:48px; flex:none; border:0; border-radius:12px; background:none; color:var(--text); cursor:pointer; touch-action:manipulation; }
+  @media (hover:hover) { .btn:not(:disabled):hover, .icon:hover { background:rgba(255,255,255,.12); } .btn.primary:not(:disabled):hover { background:var(--red2); } }
+  .field { display:grid; gap:6px; } .field > span, legend { font-size:14px; font-weight:600; padding:0; } .field > small { color:var(--muted); }
+  input, select, textarea { width:100%; min-height:48px; background:#0c0c0f; color:var(--text); border:1px solid var(--lineHi); border-radius:12px; padding:11px 14px; font:inherit; }
+  input::placeholder, textarea::placeholder { color:#8a8a94; }
+  textarea { min-height:110px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:16px; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--red2); box-shadow:0 0 0 3px rgba(255,42,53,.2); }
+  input:disabled { opacity:.55; }
+  input[type=file] { padding:9px; } input[type=file]::file-selector-button { font:inherit; font-size:15px; background:var(--glass); color:var(--text); border:1px solid var(--lineHi); border-radius:8px; padding:4px 12px; margin-right:12px; }
+  .check { display:flex; align-items:center; gap:12px; min-height:48px; cursor:pointer; } .check input { width:22px; min-height:22px; height:22px; flex:none; accent-color:var(--red); margin:0; }
+  .msg { font-size:15px; } .msg:empty { display:none; } .msg.err { color:var(--err); } .msg.ok { color:var(--ok); }
+  details > summary { display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; list-style:none; color:var(--muted); font-size:15px; } details > summary::-webkit-details-marker { display:none; }
+  details > summary svg { width:18px; height:18px; transition:transform .15s; } details[open] > summary svg { transform:rotate(180deg); }
+
+  .card { background:var(--glass); border:1px solid var(--line); border-radius:18px; padding:16px; min-width:0; }
+  .pill { display:inline-flex; align-items:center; padding:2px 10px; border-radius:99px; font-size:13px; font-weight:600; background:var(--glass); border:1px solid var(--line); color:var(--muted); white-space:nowrap; }
   .pill.ok { color:var(--ok); border-color:rgba(52,211,153,.4); } .pill.warn { color:var(--warn); border-color:rgba(251,191,36,.4); } .pill.err { color:var(--err); border-color:rgba(248,113,113,.4); }
-  table { width:100%; border-collapse:collapse; } td, th { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; } th { color:var(--muted); font-weight:500; font-size:13px; }
-  code { background:#0c0c0f; padding:2px 6px; border-radius:6px; font-size:13px; }
-  .login { max-width:380px; margin:12vh auto; }
-  .msg { min-height:20px; margin-top:8px; font-size:14px; } .msg.err { color:var(--err); } .msg.ok { color:var(--ok); }
-  .hidden { display:none !important; }
-  a.btn { text-decoration:none; display:inline-block; }
-  .src { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); flex-wrap:wrap; }
-  .src:last-child { border-bottom:0; }
-  .src .grow { min-width:180px; }
-  .src small { display:block; color:var(--muted); word-break:break-all; }
-  .src.off b { color:var(--muted); }
-  .overlay { position:fixed; inset:0; background:rgba(0,0,0,.6); display:grid; place-items:center; padding:16px; z-index:10; }
-  .overlay .card { width:min(560px,100%); max-height:92vh; overflow:auto; background:#121215; }
-  .lib { display:grid; grid-template-columns:1fr 2fr 140px auto; gap:8px; align-items:center; margin:6px 0; }
-  @media (max-width:700px) { .lib { grid-template-columns:1fr; } header { flex-wrap:wrap; } nav { margin-left:0; } }
+  .bar { height:8px; border-radius:99px; background:rgba(255,255,255,.1); overflow:hidden; } .bar i { display:block; height:100%; border-radius:99px; background:var(--ok); transition:width .4s; } .bar.warn i { background:var(--warn); } .bar.full i { background:var(--red); }
+  #alerts { display:grid; gap:12px; } #alerts:not(:empty) { margin-bottom:16px; }
+  .alert { display:flex; gap:12px; padding:14px 16px; border-radius:16px; border:1px solid rgba(251,191,36,.45); background:rgba(251,191,36,.08); } .alert > svg { color:var(--warn); margin-top:1px; } .alert.err { border-color:rgba(248,113,113,.55); background:rgba(248,113,113,.1); } .alert.err > svg { color:var(--err); }
+  .alert .grow { display:grid; gap:6px; } .alert b { font-size:17px; line-height:1.3; } .alert p { font-size:15px; } .alert summary { min-height:44px; }
+  .empty { display:grid; justify-items:center; gap:10px; text-align:center; padding:28px 12px; color:var(--muted); } .empty svg { width:40px; height:40px; opacity:.7; } .empty b { color:var(--text); font-size:17px; }
+
+  /* lista: icone, texto e acao */
+  .list { display:grid; grid-template-columns:minmax(0,1fr); } .item { display:flex; align-items:center; gap:12px; min-height:64px; padding:8px 0; border-bottom:1px solid var(--line); } .item:last-child { border-bottom:0; }
+  .item .txt { flex:1; min-width:0; } .item b { display:block; font-weight:600; overflow-wrap:anywhere; } .item small { display:block; color:var(--muted); overflow-wrap:anywhere; }
+  .ico { display:grid; place-items:center; width:42px; height:42px; flex:none; border-radius:12px; background:rgba(255,255,255,.07); color:var(--muted); } .ico.hot { background:rgba(229,9,20,.18); color:var(--red2); }
+  [data-more] svg { stroke-width:3.2; }
+  a.item, button.open { text-decoration:none; color:inherit; } button.open { display:flex; align-items:center; gap:12px; flex:1; min-width:0; min-height:48px; padding:0; border:0; background:none; font:inherit; text-align:left; cursor:pointer; }
+
+  /* topo e menu */
+  .top { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:4px; height:var(--top); padding:env(safe-area-inset-top) 8px 0; background:rgba(5,5,5,.92); border-bottom:1px solid var(--line); }
+  .top strong { font-size:18px; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .brand { font-weight:800; font-size:20px; letter-spacing:.2px; } .brand b { color:var(--red2); } .brand small { font-weight:500; color:var(--muted); font-size:13px; margin-left:6px; }
+  .side { display:none; }
+  .menu { display:flex; flex-direction:column; min-height:100%; padding:calc(12px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); }
+  .menu header { display:flex; align-items:center; justify-content:space-between; min-height:48px; padding-left:12px; margin-bottom:8px; }
+  .menu h3 { color:var(--muted); font-size:13px; padding:16px 12px 6px; }
+  .menu a, .menu .out { display:flex; align-items:center; gap:14px; width:100%; min-height:50px; padding:0 12px; border:0; border-radius:12px; background:none; color:var(--text); font:inherit; font-weight:500; text-decoration:none; cursor:pointer; }
+  .menu a svg, .menu .out svg { color:var(--muted); } .menu a[aria-current] { background:rgba(229,9,20,.18); font-weight:700; } .menu a[aria-current] svg { color:var(--red2); }
+  @media (hover:hover) { .menu a:not([aria-current]):hover, .menu .out:hover { background:var(--glass); } }
+  .menu .badge { margin-left:auto; min-width:24px; padding:1px 7px; border-radius:99px; background:var(--red); color:#fff; font-size:13px; font-weight:700; text-align:center; } .menu .badge:empty { display:none; }
+  .menu footer { margin-top:auto; padding-top:16px; }
+  main { width:100%; max-width:820px; margin:0 auto; padding:20px var(--side) calc(96px + env(safe-area-inset-bottom)); }
+  .head { display:grid; gap:4px; margin-bottom:4px; } .head h1 { display:none; }
+
+  /* janelas: gaveta do menu e painel que sobe de baixo */
+  dialog { color:inherit; border:0; padding:0; max-width:none; max-height:none; } dialog::backdrop { background:rgba(0,0,0,.65); }
+  #drawer { position:fixed; inset:0 auto 0 0; margin:0; width:min(300px,84vw); height:100dvh; background:#0d0d10; border-right:1px solid var(--line); overflow:auto; overscroll-behavior:contain; }
+  #drawer[open] { animation:left .2s ease-out; } @keyframes left { from { transform:translateX(-100%); } }
+  .sheet { position:fixed; inset:auto 0 0 0; margin:0; width:100%; max-height:92dvh; overflow:auto; overscroll-behavior:contain; background:#141418; border-top:1px solid var(--lineHi); border-radius:22px 22px 0 0; }
+  .sheet[open] { animation:up .2s ease-out; } @keyframes up { from { transform:translateY(40%); opacity:0; } }
+  .sheet > * { padding:20px 16px calc(20px + env(safe-area-inset-bottom)); } .sheet h2 { font-size:20px; overflow-wrap:anywhere; }
+  .sheet .foot { display:grid; gap:10px; grid-template-columns:1fr 1fr; } .sheet .foot > :only-child { grid-column:1/-1; }
+  .sheet .act { display:flex; align-items:center; gap:14px; width:100%; min-height:54px; padding:0 8px; border:0; border-radius:12px; background:none; color:var(--text); font:inherit; font-weight:500; text-align:left; cursor:pointer; } .sheet .act.danger { color:var(--err); }
+  @media (hover:hover) { .sheet .act:hover { background:var(--glass); } }
+  #toast { position:fixed; left:16px; right:16px; bottom:calc(20px + env(safe-area-inset-bottom)); z-index:20; display:grid; justify-items:center; pointer-events:none; }
+  #toast div { max-width:520px; padding:12px 18px; border-radius:14px; background:#22222a; border:1px solid var(--lineHi); box-shadow:0 10px 30px rgba(0,0,0,.5); overflow-wrap:anywhere; } #toast .err { border-color:var(--err); } #toast .ok { border-color:var(--ok); }
+
+  /* telas */
+  .login { width:min(420px,100%); margin:0 auto; padding:max(12dvh,40px) 20px 40px; display:grid; gap:20px; }
+  .tiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+  .tile { display:grid; justify-items:center; align-content:center; gap:8px; min-height:92px; padding:12px 6px; border-radius:18px; border:1px solid var(--line); background:var(--glass); font-size:15px; font-weight:600; text-align:center; text-decoration:none; } .tile svg { width:26px; height:26px; color:var(--red2); }
+  .stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); text-align:center; } .stats b { display:block; font-size:24px; line-height:1.2; } .stats span { color:var(--muted); font-size:14px; }
+  .nums { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .nums > div { padding:12px; border-radius:14px; background:rgba(255,255,255,.05); } .nums b { display:block; font-size:24px; line-height:1.25; } .nums span { display:block; color:var(--muted); font-size:14px; line-height:1.35; }
+  /* grafico: uma serie so; tocar, passar o dedo ou usar as setas mostra o dia no texto acima */
+  .chart { position:relative; display:flex; align-items:flex-end; gap:2px; height:132px; border-bottom:1px solid var(--lineHi); touch-action:pan-y; cursor:pointer; border-radius:4px 4px 0 0; }
+  .chart i { flex:1; display:flex; align-items:flex-end; justify-content:center; height:100%; min-width:0; } .chart i::before { content:""; width:100%; max-width:24px; height:var(--h); background:var(--red2); border-radius:4px 4px 0 0; opacity:.55; } .chart i.on::before { opacity:1; } .chart i.zero::before { height:2px; background:var(--lineHi); border-radius:0; }
+  .axis { display:flex; justify-content:space-between; color:var(--muted); font-size:13px; margin-top:-8px; }
+  .rank { display:grid; gap:12px; } .rank > div > .row { justify-content:space-between; margin-bottom:5px; } .rank .row span:first-child { min-width:0; overflow-wrap:anywhere; } .rank .row span:last-child { color:var(--muted); white-space:nowrap; font-size:14px; } .rank .bar i { background:var(--red2); }
+  .tbl { width:100%; border-collapse:collapse; font-size:15px; } .tbl td, .tbl th { text-align:left; padding:8px 0; border-bottom:1px solid var(--line); font-weight:400; } .tbl td { text-align:right; }
+  .seg { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; border-radius:14px; background:#0c0c0f; border:1px solid var(--line); }
+  .seg button { min-height:44px; border:0; border-radius:10px; background:none; color:var(--muted); font:inherit; font-weight:600; cursor:pointer; } .seg button[aria-pressed=true] { background:rgba(255,255,255,.13); color:var(--text); }
+  .dl { display:grid; gap:10px; padding:16px 0; border-bottom:1px solid var(--line); } .dl:last-child { border-bottom:0; padding-bottom:4px; } .dl:first-child { padding-top:4px; } .dl b { overflow-wrap:anywhere; }
+  .dl [data-note]:empty { display:none; } .dl [data-info] { display:grid; gap:8px; } .dl [data-acts] { display:flex; gap:10px; } .dl [data-acts] .btn { flex:1; }
+  .crumbs { display:flex; align-items:center; gap:2px; overflow-x:auto; white-space:nowrap; scrollbar-width:none; } .crumbs a, .crumbs b { padding:11px 6px; } .crumbs a { color:var(--muted); text-decoration:none; }
+
+  @media (min-width:640px) {
+    .sheet { inset:0; margin:auto; width:min(520px,calc(100% - 40px)); height:fit-content; border:1px solid var(--lineHi); border-radius:22px; } .sheet > * { padding:24px; }
+    .nums { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    .two { grid-template-columns:repeat(2,minmax(0,1fr)); } .card { padding:20px; }
+    .dl [data-acts] .btn { flex:none; } .auto { width:auto; justify-self:start; }
+  }
+  @media (min-width:960px) {
+    #app { display:grid; grid-template-columns:264px minmax(0,1fr); } .top { display:none; }
+    .side { display:block; position:sticky; top:0; height:100dvh; overflow:auto; border-right:1px solid var(--line); background:rgba(255,255,255,.02); }
+    main { padding:36px 32px 64px; } .head h1 { display:block; } h1 { font-size:28px; }
+  }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
 </style>
 </head>
 <body>
-<div id="auth" class="login card hidden">
-  <div class="brand">Master<b>Play</b><small>Server</small></div>
-  <h2 id="auth-title" style="margin-top:18px">Entrar no painel</h2>
-  <p class="muted" id="auth-sub"></p>
-  <form id="auth-form">
-    <label for="pw">Senha do painel</label><input id="pw" type="password" autocomplete="current-password" required minlength="6">
-    <div id="pw2-wrap" class="hidden"><label for="pw2">Repita a senha</label><input id="pw2" type="password" autocomplete="new-password"></div>
-    <div class="row" style="margin-top:14px"><button class="btn primary" type="submit">Continuar</button></div>
-    <div class="msg err" id="auth-msg"></div>
+<div id="auth" class="login hidden">
+  <div class="brand" style="font-size:26px">Master<b>Play</b><small>Server</small></div>
+  <div class="stack" style="gap:6px"><h1 id="auth-title">Entrar no painel</h1><p class="muted" id="auth-sub"></p></div>
+  <form id="auth-form" class="stack">
+    <label class="field"><span>Senha do painel</span><input id="pw" type="password" autocomplete="current-password" required minlength="6"></label>
+    <label class="field hidden" id="pw2-wrap"><span>Repita a senha</span><input id="pw2" type="password" autocomplete="new-password"></label>
+    <div class="msg err" id="auth-msg" role="alert"></div>
+    <button class="btn primary block">Continuar</button>
+    <a class="btn block" href="/">Voltar ao app</a>
   </form>
 </div>
 
 <div id="app" class="hidden">
-  <header>
-    <div class="brand">Master<b>Play</b><small>Server</small></div>
-    <nav id="tabs">
-      <button data-tab="overview" class="on">Visão geral</button><button data-tab="keys">Chaves</button>
-      <button data-tab="houses">Casas</button><button data-tab="vod">Biblioteca</button><button data-tab="settings">Ajustes</button>
-    </nav>
-    <div class="grow"></div>
-    <a class="btn" id="back-app" href="/">← Voltar ao app</a>
-    <button class="btn" id="logout">Sair</button>
-  </header>
-  <main>
-    <section data-view="overview">
-      <h2 id="ov-name">MasterPlay</h2>
-      <p class="muted">Servidor da casa: perfis, progresso, listas, chaves, PWA e biblioteca local.</p>
-      <div class="grid" id="ov-stats"></div>
-      <div class="card"><h3 style="margin-top:0">Endereços na rede</h3><div id="ov-addr" class="muted"></div>
-        <p class="muted" style="margin-bottom:0">Abra um deles no navegador da TV/celular para usar o PWA. O app Android encontra o servidor sozinho.</p></div>
-      <div class="card"><h3 style="margin-top:0">Assistindo agora</h3><div id="ov-sessions" class="muted">Ninguém.</div></div>
-      <div class="card"><h3 style="margin-top:0">Guias de programação</h3><div id="ov-epg" class="muted">Nenhum guia carregado ainda (carrega quando alguém abre o guia no PWA).</div></div>
-    </section>
+  <aside class="side"><div class="menu" data-menu></div></aside>
+  <div>
+    <header class="top"><button class="icon" id="menu-btn" aria-label="Abrir menu" aria-haspopup="dialog" data-ico="menu"></button><strong id="top-title"></strong></header>
+    <main>
+      <div id="alerts" role="alert"></div>
+      <section data-view="home" class="stack">
+        <div class="head"><h1 id="ov-name">MasterPlay</h1><p class="muted" id="ov-sub"></p></div>
+        <div class="card stack hidden" id="ov-first"><h2>Vamos começar</h2><p class="muted">Crie uma pasta para guardar seus filmes e séries. Depois é só baixar ou copiar os vídeos para ela.</p><button class="btn primary block auto" data-newfolder>Criar minha primeira pasta</button></div>
+        <div class="tiles"><a class="tile" href="#downloads"><i data-ico="download"></i>Baixar</a><a class="tile" href="#files"><i data-ico="folder"></i>Arquivos</a><a class="tile" href="#library"><i data-ico="film"></i>Biblioteca</a></div>
+        <a class="card item hidden" id="ov-dl" href="#downloads" style="padding:12px 16px"></a>
+        <div class="card stack"><h2>Agora</h2><div class="nums" id="ov-now"></div><div id="ov-sessions" class="list"></div>
+          <details id="ov-dev-box"><summary><i data-ico="chevron"></i>Ver aparelhos conectados</summary><div id="ov-devices" class="list"></div></details></div>
+        <div class="card stack"><h2>Uso</h2>
+          <div class="seg" id="us-range" role="group" aria-label="Período"><button type="button" data-days="7" aria-pressed="true">7 dias</button><button type="button" data-days="30" aria-pressed="false">30 dias</button></div>
+          <div id="us-body" class="stack"></div></div>
+        <div class="card stack"><h2>Vistos por último</h2><div id="ov-recent" class="list"></div></div>
+        <div class="card stack"><h2>Servidor</h2><div id="ov-sys" class="stack"></div><div data-disk class="stack muted">Carregando…</div></div>
+        <div class="card stats" id="ov-stats"></div>
+        <div class="card stack"><div><h2>Abrir em outro aparelho</h2><p class="muted small">Digite este endereço no navegador da TV ou do celular. O app Android encontra o servidor sozinho.</p></div><div id="ov-addr" class="list"></div></div>
+        <details class="card hidden" id="ov-epg-card" style="padding-block:6px"><summary><span class="grow">Guias de programação</span><i data-ico="chevron"></i></summary><div id="ov-epg" class="list"></div></details>
+      </section>
 
-    <section data-view="keys" class="hidden">
-      <h2>Chaves</h2>
-      <p class="muted">Ficam só neste servidor (data/config.json). Os aparelhos usam as daqui quando não têm chave própria. Deixe em branco para remover.</p>
-      <form id="keys-form" class="card">
-        <h3 style="margin-top:0">Sinopses e elenco</h3>
-        <label>TMDB (API key v3 ou token v4) <span class="pill" data-hint="tmdbApiKey"></span></label><input name="tmdbApiKey" autocomplete="off" placeholder="sem mudança">
-        <h3>Legendas online</h3>
-        <label>Wyzie <span class="pill" data-hint="wyzieApiKey"></span></label><input name="wyzieApiKey" autocomplete="off" placeholder="sem mudança">
-        <label>OpenSubtitles: API key <span class="pill" data-hint="opensubtitlesApiKey"></span></label><input name="opensubtitlesApiKey" autocomplete="off" placeholder="sem mudança">
-        <div class="row"><div class="grow"><label>OpenSubtitles: usuário (opcional) <span class="pill" data-hint="opensubtitlesUsername"></span></label><input name="opensubtitlesUsername" autocomplete="off" placeholder="sem mudança"></div>
-          <div class="grow"><label>OpenSubtitles: senha (opcional) <span class="pill" data-hint="opensubtitlesPassword"></span></label><input name="opensubtitlesPassword" type="password" autocomplete="new-password" placeholder="sem mudança"></div></div>
-        <label>SubDL <span class="pill" data-hint="subdlApiKey"></span></label><input name="subdlApiKey" autocomplete="off" placeholder="sem mudança">
-        <div class="row" style="margin-top:14px"><button class="btn primary" type="submit">Salvar</button><button class="btn" type="button" id="keys-test">Testar legendas</button><button class="btn danger" type="button" id="keys-clear">Remover marcadas…</button></div>
-        <div class="msg" id="keys-msg"></div>
-      </form>
-    </section>
+      <section data-view="downloads" class="stack hidden">
+        <div class="head"><h1>Downloads</h1><p class="muted">O vídeo aparece no app assim que terminar de baixar.</p></div>
+        <div class="card empty hidden" id="dl-nolib"><i data-ico="folder"></i><b>Primeiro, crie uma pasta</b><span>Os downloads precisam de um lugar na biblioteca.</span><button class="btn primary" data-newfolder>Criar pasta</button></div>
+        <form class="card stack" id="dl-form">
+          <div class="seg" role="group" aria-label="Origem do download"><button type="button" data-from="url" aria-pressed="true">Colar link</button><button type="button" data-from="file" aria-pressed="false">Usar .torrent</button></div>
+          <label class="field" data-src-url><span>Link do arquivo ou magnet</span><input name="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://… ou magnet:…"></label>
+          <label class="field hidden" data-src-file><span>Arquivo .torrent</span><input name="file" type="file" accept=".torrent,application/x-bittorrent"></label>
+          <label class="field"><span>Salvar em</span><select name="library"></select></label>
+          <details id="dl-more"><summary><i data-ico="chevron"></i>Mais opções</summary><div class="stack two" style="padding-top:6px">
+            <label class="field"><span>Subpasta</span><input name="folder" maxlength="120" placeholder="Ex.: nome da série"></label>
+            <label class="field" data-src-url><span>Nome do arquivo</span><input name="name" maxlength="150" placeholder="Ex.: Matrix (1999)"><small>Vale só para link direto.</small></label></div></details>
+          <p class="small muted hidden" id="dl-aria">Torrents ainda não funcionam neste servidor: falta instalar o aria2 (<code>apt install aria2</code>). Links diretos funcionam.</p>
+          <div class="msg err" id="dl-msg" role="alert"></div>
+          <button class="btn primary block"><i data-ico="download"></i>Baixar</button>
+        </form>
+        <div class="card"><h2 class="hidden" id="dl-title" style="margin-bottom:12px">Seus downloads</h2><div id="dl-list"></div><div class="empty" id="dl-empty"><i data-ico="download"></i><b>Nenhum download ainda</b><span>Cole um link acima para começar.</span></div></div>
+        <div class="card stack"><h2>Espaço em disco</h2><div data-disk class="stack muted">Carregando…</div></div>
+      </section>
 
-    <section data-view="houses" class="hidden">
-      <h2>Casas</h2>
-      <p class="muted">Cada casa reúne fontes, perfis, histórico e controle parental. A identidade do aparelho (headers enviados ao provedor) se edita aqui.</p>
-      <div id="houses"></div>
-    </section>
+      <section data-view="files" class="stack hidden">
+        <div class="head"><h1>Arquivos</h1><p class="muted">O nome do arquivo é o título que aparece no app.</p></div>
+        <label class="field" id="fi-pick"><span>Pasta da biblioteca</span><select id="fi-lib"></select></label>
+        <nav class="crumbs" id="fi-crumbs" aria-label="Caminho"></nav>
+        <div class="card" style="padding-block:6px"><div id="fi-list" class="list"></div></div>
+      </section>
 
-    <section data-view="vod" class="hidden">
-      <h2>Biblioteca local</h2>
-      <p class="muted">Pastas com filmes e séries (MP4, MKV…) servidas pela rede como uma conta Xtream em <code id="vod-url">/vod</code> (usuário e senha <code>local</code>). No app, adicione a fonte "Servidor local". Séries são reconhecidas pelo <code>S01E02</code> no nome; capas por <code>poster.jpg</code>, <code>folder.jpg</code> ou um <code>.jpg</code> com o mesmo nome do vídeo.</p>
-      <div class="card">
-        <div id="libs"></div>
-        <div class="row" style="margin-top:10px"><button class="btn" id="lib-add">Adicionar pasta</button><button class="btn primary" id="lib-save">Salvar e varrer</button><button class="btn" id="lib-rescan">Varrer de novo</button></div>
-        <div class="msg" id="vod-msg"></div>
-      </div>
-      <div class="card"><div id="vod-status" class="muted"></div></div>
-    </section>
+      <section data-view="library" class="stack hidden">
+        <div class="head"><h1>Biblioteca</h1><p class="muted">As pastas que viram filmes e séries no app.</p></div>
+        <div class="card" style="padding-block:6px"><div id="libs" class="list"></div></div>
+        <div class="stack two"><button class="btn primary" data-newfolder><i data-ico="plus"></i>Criar pasta nova</button><button class="btn" id="lib-add"><i data-ico="folder"></i>Usar pasta existente</button></div>
+        <div class="card stack"><div class="row"><div class="grow"><h2>Atualização</h2><p class="muted small" id="vod-status"></p></div><button class="btn sm" id="lib-rescan"><i data-ico="refresh"></i>Atualizar</button></div></div>
+        <details class="card" style="padding-block:6px"><summary><span class="grow">Como organizar e usar em outros apps</span><i data-ico="chevron"></i></summary><div class="stack small muted" style="padding:4px 0 12px">
+          <p><b>Séries:</b> use <code>S01E02</code> no nome do vídeo e uma pasta com o nome da série.</p><p><b>Capas:</b> coloque <code>poster.jpg</code> ou <code>folder.jpg</code> na pasta, ou um <code>.jpg</code> com o mesmo nome do vídeo.</p>
+          <p><b>No app MasterPlay:</b> adicione a fonte "Servidor local".</p><p><b>Em outros apps Xtream:</b> servidor <code id="vod-url"></code>, usuário <code>local</code>, senha <code>local</code>.</p><p id="vod-ffmpeg"></p></div></details>
+      </section>
 
-    <section data-view="settings" class="hidden">
-      <h2>Ajustes</h2>
-      <form class="card" id="name-form"><label>Nome do servidor (aparece na rede)</label>
-        <div class="row"><input name="name" maxlength="40" style="max-width:320px"><button class="btn primary">Salvar</button></div><div class="msg" id="name-msg"></div></form>
-      <form class="card" id="pass-form"><h3 style="margin-top:0">Trocar a senha do painel</h3>
-        <label>Senha atual</label><input name="current" type="password" autocomplete="current-password" required>
-        <label>Nova senha</label><input name="next" type="password" autocomplete="new-password" required minlength="6">
-        <div class="row" style="margin-top:14px"><button class="btn primary">Trocar</button></div><div class="msg" id="pass-msg"></div></form>
-      <div class="card muted" id="about"></div>
-    </section>
-  </main>
+      <section data-view="houses" class="stack hidden">
+        <div class="head"><h1>Casas e fontes</h1><p class="muted">As listas de canais, os perfis e o controle parental de cada casa.</p></div>
+        <div id="houses" class="stack"></div>
+      </section>
+
+      <section data-view="keys" class="stack hidden">
+        <div class="head"><h1>Chaves</h1><p class="muted">Ligam sinopses, elenco e legendas em todos os aparelhos. Ficam guardadas só neste servidor.</p></div>
+        <div id="keys" class="stack"></div>
+        <button class="btn block auto" id="keys-test">Testar legendas</button><div class="msg" id="keys-msg" role="status"></div>
+      </section>
+
+      <section data-view="settings" class="stack hidden">
+        <div class="head"><h1>Ajustes</h1></div>
+        <form class="card stack" id="name-form"><h2>Nome do servidor</h2><label class="field"><span>Como ele aparece na rede</span><input name="name" maxlength="40"></label><button class="btn primary block auto">Salvar nome</button></form>
+        <form class="card stack" id="pass-form"><h2>Senha do painel</h2>
+          <label class="field"><span>Senha atual</span><input name="current" type="password" autocomplete="current-password" required></label>
+          <label class="field"><span>Nova senha</span><input name="next" type="password" autocomplete="new-password" required minlength="6"><small>Pelo menos 6 caracteres.</small></label>
+          <button class="btn primary block auto">Trocar senha</button></form>
+        <div class="card stack"><h2>Sobre</h2><div id="about" class="stack small muted" style="gap:6px"></div></div>
+      </section>
+    </main>
+  </div>
 </div>
+<dialog id="drawer" aria-label="Menu"><div class="menu" data-menu></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 'use strict';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ICONS = {
+  alert: 'M12 4L2.5 20h19zM12 10v5M12 17.5v.01', menu: 'M4 7h16M4 12h16M4 17h16', close: 'M6 6l12 12M18 6L6 18', home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', download: 'M12 4v11M7 11l5 5 5-5M5 20h14', folder: 'M3 6h6l2 2h10v11H3z',
+  file: 'M6 3h8l4 4v14H6zM14 3v4h4', film: 'M3 5h18v14H3zM8 5v14M16 5v14M3 12h5M16 12h5', tv: 'M3 7h18v12H3zM8 3l4 4 4-4', key: 'M8 11a4 4 0 100 8 4 4 0 000-8zM11 12l8-8M16 7l3 3',
+  gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 100 4 2 2 0 000-4zM9 15a2 2 0 100 4 2 2 0 000-4z', back: 'M19 12H5M11 6l-6 6 6 6', out: 'M14 4H5v16h9M10 12h11M17 8l4 4-4 4', more: 'M12 5v.01M12 12v.01M12 19v.01',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', plus: 'M12 5v14M5 12h14', chevron: 'M6 9l6 6 6-6', right: 'M9 6l6 6-6 6', refresh: 'M20 11a8 8 0 10-2 6M20 5v6h-6', power: 'M12 4v8M7 7a7 7 0 1010 0', lock: 'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3', copy: 'M9 9h11v11H9zM5 15H4V4h11v1' };
+const ico = (n) => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[n] + '"/></svg>';
+$$('[data-ico]').forEach((el) => { if (el.tagName === 'I') el.outerHTML = ico(el.dataset.ico); else el.innerHTML = ico(el.dataset.ico); });
+const more = (label, attrs = '') => '<button class="icon" data-more ' + attrs + ' aria-label="Opções de ' + esc(label) + '">' + ico('more') + '</button>';
+
 async function api(path, body) {
-  const r = await fetch('/admin/api/' + path, body === undefined ? { credentials: 'same-origin' } :
-    { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  let r;
+  try {
+    r = await fetch('/admin/api/' + path, body === undefined ? { credentials: 'same-origin' } :
+      { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  } catch (_) { online(false); throw new Error('Sem conexão com o servidor.'); }
+  online(true);
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && path !== 'login' && path !== 'password') { showAuth(false); throw new Error(j.error || 'sessão expirada'); }
-  if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  if (r.status === 401 && path !== 'login' && path !== 'password') { showAuth(false); throw new Error(cap(j.error || 'sessão expirada')); }
+  if (!r.ok) throw new Error(cap(j.error || 'erro ' + r.status) + (j.hint ? '. ' + j.hint : ''));
   return j;
 }
+// ---------- avisos (em todas as telas, ate o problema acabar) ----------
+let offline = false, problems = [], alertsHtml = '';
+const why = (hint, detail) => (hint ? '<p><b style="font-size:inherit">O que fazer:</b> ' + esc(hint) + '</p>' : '') + (detail ? '<details><summary>' + ico('chevron') + 'Detalhe técnico</summary><code>' + esc(detail) + '</code></details>' : '');
+function drawAlerts() {
+  const list = offline ? [{ level: 'err', title: 'Sem conexão com o servidor', text: 'O painel não está conseguindo falar com ele. O que aparece na tela pode estar desatualizado.', hint: 'Confira se este aparelho está na mesma rede e se o servidor está ligado. A conexão volta sozinha.' }] : problems;
+  const html = list.map((p) => '<div class="alert ' + p.level + '">' + ico('alert') + '<div class="grow"><b>' + esc(p.title) + '</b><p>' + esc(p.text) + '</p>' + why(p.hint, p.detail) + (p.since ? '<small class="muted">Desde ' + new Date(p.since).toLocaleString('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</small>' : '') + '</div></div>').join('');
+  if (html !== alertsHtml) $('#alerts').innerHTML = alertsHtml = html; // so redesenha se mudou: nao fecha o detalhe aberto
+}
+function online(ok) { if (offline === !ok) return; offline = !ok; drawAlerts(); }
+async function drawHealth() { problems = (await api('health')).problems; drawAlerts(); $('#ov-sub').classList.toggle('hidden', problems.some((p) => p.level === 'err')); }
 function msg(id, text, ok) { const el = $('#' + id); el.textContent = text || ''; el.className = 'msg ' + (ok ? 'ok' : 'err'); }
-const ago = (t) => { if (!t) return 'nunca'; const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'agora' : s < 3600 ? Math.round(s / 60) + ' min atrás' : s < 86400 ? Math.round(s / 3600) + ' h atrás' : Math.round(s / 86400) + ' dias atrás'; };
-const dur = (s) => (s < 3600 ? Math.round(s / 60) + ' min' : s < 86400 ? Math.round(s / 3600) + ' h' : Math.round(s / 86400) + ' dias');
+let toastTimer;
+function toast(text, err) { $('#toast').innerHTML = '<div class="' + (err ? 'err' : 'ok') + '">' + esc(text) + '</div>'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('#toast').innerHTML = ''; }, err ? 7000 : 3500); }
+const oops = (err) => { if (!$('#app').classList.contains('hidden')) toast(err.message, true); };
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+const ago = (t) => { if (!t) return 'nunca'; const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'agora' : s < 3600 ? 'há ' + Math.round(s / 60) + ' min' : s < 86400 ? 'há ' + Math.round(s / 3600) + ' h' : 'há ' + plural(Math.round(s / 86400), 'dia', 'dias'); };
+const dur = (s) => (s < 60 ? 'menos de 1 min' : s < 3600 ? Math.round(s / 60) + ' min' : s < 86400 ? Math.round(s / 3600) + ' h' : plural(Math.round(s / 86400), 'dia', 'dias'));
+const bytes = (n) => { const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; while (n >= 1000 && i < 4) { n /= 1000; i++; } return n.toLocaleString('pt-BR', { maximumFractionDigits: i > 2 ? 1 : 0 }) + ' ' + u[i]; };
+/** trava o botao enquanto a acao roda (evita toque duplo) */
+async function busy(btn, fn) { if (btn) btn.disabled = true; try { return await fn(); } finally { if (btn) btn.disabled = false; } }
+
+// ---------- janelas (dialog nativo: foco preso, Esc e "voltar" do Android fecham) ----------
+function backdropClose(d) {
+  let down = false; // so fecha se o toque comecou fora (selecionar texto e soltar fora nao fecha)
+  d.addEventListener('pointerdown', (e) => { down = e.target === d; });
+  d.addEventListener('click', (e) => { if (e.target === d && down) d.close(); });
+}
+function sheet(html) {
+  const d = document.createElement('dialog');
+  d.className = 'sheet'; d.innerHTML = html;
+  backdropClose(d);
+  d.addEventListener('close', () => d.remove());
+  d.addEventListener('click', (e) => { if (e.target.closest('[data-x]')) d.close(); });
+  document.body.appendChild(d); d.showModal();
+  return d;
+}
+/** formulario num painel: run(form) salva; se falhar, o erro aparece ali mesmo */
+function formSheet({ title, text, body = '', ok = 'Salvar', danger, extra = '', run }) {
+  const d = sheet('<form class="stack"><h2>' + esc(title) + '</h2>' + (text ? '<p class="muted">' + esc(text) + '</p>' : '') + body + '<div class="msg err" role="alert"></div>' + extra +
+    '<div class="foot"><button type="button" class="btn" data-x>Cancelar</button><button class="btn ' + (danger ? 'danger' : 'primary') + '" data-ok>' + esc(ok) + '</button></div></form>');
+  const f = $('form', d), m = $('.msg', d);
+  d.say = (t, good) => { m.textContent = t; m.className = 'msg ' + (good ? 'ok' : 'err'); };
+  f.addEventListener('submit', (e) => { e.preventDefault(); d.say(''); busy($('[data-ok]', d), () => run(f, d)).then(() => d.close(), (err) => d.say(err.message)); });
+  return d;
+}
+function actions(title, items) {
+  const list = items.filter(Boolean);
+  const d = sheet('<div class="stack" style="gap:6px"><h2 style="margin-bottom:6px">' + esc(title) + '</h2>' + list.map((x, i) => '<button class="act ' + (x.danger ? 'danger' : '') + '" data-n="' + i + '">' + ico(x.icon) + esc(x.label) + '</button>').join('') + '<button class="btn block" data-x style="margin-top:8px">Fechar</button></div>');
+  d.addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (b) { d.close(); Promise.resolve(list[+b.dataset.n].run()).catch(oops); } });
+}
 
 // ---------- login / primeira senha ----------
 let setupMode = false;
 function showAuth(setup) {
   setupMode = setup;
+  $$('dialog[open]').forEach((d) => d.close());
   $('#app').classList.add('hidden'); $('#auth').classList.remove('hidden');
   $('#auth-title').textContent = setup ? 'Crie a senha do painel' : 'Entrar no painel';
-  $('#auth-sub').textContent = setup ? 'Primeiro acesso: esta senha protege as chaves, as casas e a biblioteca.' : '';
-  $('#pw2-wrap').classList.toggle('hidden', !setup);
+  $('#auth-sub').textContent = setup ? 'É o primeiro acesso. Esta senha protege as configurações do servidor.' : 'Use a senha criada no primeiro acesso.';
+  $('#pw2-wrap').classList.toggle('hidden', !setup); $('#pw2').required = setup;
   $('#pw').autocomplete = setup ? 'new-password' : 'current-password';
   setTimeout(() => $('#pw').focus(), 50);
 }
-$('#auth-form').addEventListener('submit', async (e) => {
+$('#auth-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const pw = $('#pw').value;
-  if (setupMode && pw !== $('#pw2').value) return msg('auth-msg', 'As senhas não conferem.');
-  try { await api(setupMode ? 'setup' : 'login', { password: pw }); $('#pw').value = $('#pw2').value = ''; msg('auth-msg', ''); start(); }
-  catch (err) { msg('auth-msg', err.message); }
+  if (setupMode && pw !== $('#pw2').value) return msg('auth-msg', 'As senhas não são iguais.');
+  busy($('#auth-form button'), () => api(setupMode ? 'setup' : 'login', { password: pw })).then(() => { $('#pw').value = $('#pw2').value = ''; msg('auth-msg', ''); return start(); }).catch((err) => msg('auth-msg', err.message));
 });
-$('#logout').onclick = async () => { await api('logout', {}).catch(() => {}); showAuth(false); };
 
-// ---------- abas ----------
-let current = 'overview';
-$('#tabs').addEventListener('click', (e) => { const t = e.target.dataset.tab; if (t) go(t); });
-function go(tab) {
-  current = tab;
-  $$('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
-  $$('main section').forEach((s) => s.classList.toggle('hidden', s.dataset.view !== tab));
-  ({ overview, keys, houses, vod, settings })[tab]();
+// ---------- menu e navegacao (pelo # do endereco: o botao voltar funciona) ----------
+const VIEWS = { home: ['Início', 'home', home], downloads: ['Downloads', 'download', downloads], files: ['Arquivos', 'folder', files], library: ['Biblioteca', 'film', library],
+  houses: ['Casas e fontes', 'tv', houses], keys: ['Chaves', 'key', keys], settings: ['Ajustes', 'gear', settings] };
+const link = (v) => '<a href="#' + v + '" data-nav="' + v + '">' + ico(VIEWS[v][1]) + VIEWS[v][0] + (v === 'downloads' ? '<span class="badge" aria-label="em andamento"></span>' : '') + '</a>';
+$$('[data-menu]').forEach((el) => {
+  const drawer = !!el.closest('dialog');
+  el.innerHTML = '<header><div class="brand">Master<b>Play</b><small>Server</small></div>' + (drawer ? '<button class="icon" data-shut aria-label="Fechar menu">' + ico('close') + '</button>' : '') + '</header><nav aria-label="Principal">' + link('home') +
+    '<h3>Filmes e séries</h3>' + ['downloads', 'files', 'library'].map(link).join('') + '<h3>Servidor</h3>' + ['houses', 'keys', 'settings'].map(link).join('') + '</nav>' +
+    '<footer><a href="/">' + ico('back') + 'Voltar ao app</a><button class="out" data-logout>' + ico('out') + 'Sair</button></footer>';
+});
+const drawer = $('#drawer');
+backdropClose(drawer);
+$('#menu-btn').onclick = () => drawer.showModal();
+drawer.addEventListener('click', (e) => { if (e.target.closest('a, button')) drawer.close(); });
+matchMedia('(min-width:960px)').addEventListener('change', (e) => { if (e.matches) drawer.close(); });
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-logout]')) api('logout', {}).catch(() => {}).then(() => showAuth(false));
+  if (e.target.closest('[data-newfolder]')) newFolder();
+});
+let current = 'home';
+function route() {
+  if ($('#app').classList.contains('hidden')) return;
+  $$('dialog[open]').forEach((d) => d.close());
+  const [v, ...rest] = location.hash.slice(1).split('/');
+  const args = rest.map((x) => { try { return decodeURIComponent(x); } catch (_) { return ''; } });
+  const changed = current !== v;
+  current = VIEWS[v] ? v : 'home';
+  $$('[data-nav]').forEach((a) => { if (a.dataset.nav === current) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  $$('main section').forEach((s) => s.classList.toggle('hidden', s.dataset.view !== current));
+  $('#top-title').textContent = VIEWS[current][0];
+  document.title = VIEWS[current][0] + ' · MasterPlayServer';
+  if (changed) scrollTo(0, 0);
+  drawHealth().catch(() => {});
+  return VIEWS[current][2](...args).catch(oops);
 }
+addEventListener('hashchange', route);
 
-async function overview() {
-  const o = await api('overview');
+// ---------- inicio ----------
+async function home() {
+  drawDisk();
+  const [o, d] = await Promise.all([api('overview'), api('downloads'), drawMetrics()]);
   $('#ov-name').textContent = o.name;
-  $('#ov-stats').innerHTML = [
-    [o.houses, o.houses === 1 ? 'casa' : 'casas'], [o.sessions.length, 'assistindo agora'],
-    [o.vod.movies, 'filmes na biblioteca'], [o.vod.series, 'séries na biblioteca'], [dur(o.uptime), 'no ar'],
-  ].map(([v, l]) => '<div class="card stat"><b>' + esc(v) + '</b><span>' + esc(l) + '</span></div>').join('');
-  $('#ov-addr').innerHTML = o.addresses.length ? o.addresses.map((a) => '<div><a href="' + esc(a) + '" style="color:var(--text)">' + esc(a) + '</a></div>').join('') : 'Sem rede detectada.';
-  if (!o.pwa) $('#ov-addr').innerHTML += '<p class="pill warn">PWA não instalado: rode <code>npm run pwa</code> na pasta do servidor.</p>';
-  $('#ov-sessions').innerHTML = o.sessions.length ? '<table><tr><th>Perfil</th><th>Aparelho</th><th>Assistindo</th><th>Desde</th></tr>' + o.sessions.map((s) =>
-    '<tr><td>' + esc(s.profileName) + '</td><td>' + esc(s.device) + '</td><td>' + esc(s.title) + (s.paused ? ' <span class="pill">pausado</span>' : '') + '</td><td>' + ago(s.since) + '</td></tr>').join('') + '</table>' : 'Ninguém.';
-  if (o.epg.length) $('#ov-epg').innerHTML = '<table><tr><th>Fonte</th><th>Estado</th><th>Atualizado</th></tr>' + o.epg.map((g) =>
-    '<tr><td><code>' + esc(g.key) + '</code></td><td><span class="pill ' + (g.status === 'ok' ? 'ok' : g.status === 'error' ? 'err' : 'warn') + '">' + esc(g.status) + '</span> ' + esc(g.message) + '</td><td>' + ago(g.updated) + '</td></tr>').join('') + '</table>';
+  $('#ov-sub').textContent = 'Tudo funcionando. No ar há ' + dur(o.uptime) + '.';
+  $('#ov-first').classList.toggle('hidden', !!o.vod.libraries.length);
+  $('#ov-stats').innerHTML = [[o.vod.movies, 'filme', 'filmes'], [o.vod.series, 'série', 'séries'], [o.houses, 'casa', 'casas']].map(([n, a, b]) => '<div><b>' + n + '</b><span>' + (n === 1 ? a : b) + '</span></div>').join('');
+  const run = d.downloads.filter((x) => x.status === 'active' || x.status === 'queued'), box = $('#ov-dl');
+  badge(run.length); box.classList.toggle('hidden', !run.length);
+  if (run.length) {
+    const t = run.reduce((s, x) => s + x.total, 0), n = run.reduce((s, x) => s + x.done, 0);
+    box.innerHTML = '<span class="ico hot">' + ico('download') + '</span><span class="txt"><b>' + (run.length === 1 ? esc(run[0].name) : plural(run.length, 'download', 'downloads') + ' em andamento') + '</b><small>' + (t ? Math.floor(n / t * 100) + '% baixado' : 'começando') + '</small></span>' + ico('right');
+  }
+  $('#ov-addr').innerHTML = (o.addresses.map((a) => '<div class="item"><a class="txt" href="' + esc(a) + '">' + esc(a.replace('http://', '')) + '</a><button class="btn sm" data-copy="' + esc(a) + '">' + ico('copy') + 'Copiar</button></div>').join('') || '<p class="muted">Nenhuma rede encontrada.</p>') +
+    (o.pwa ? '' : '<p class="small" style="color:var(--warn)">O app do navegador ainda não foi instalado. Rode <code>npm run pwa</code> na pasta do servidor.</p>');
+  $('#ov-sessions').innerHTML = o.sessions.map((s) => '<div class="item"><span class="ico hot">' + ico('tv') + '</span><span class="txt"><b>' + esc(s.title) + '</b><small>' + [s.profileName, s.device, s.paused ? 'pausado' : 'assistindo ' + ago(s.since)].filter(Boolean).map(esc).join(' · ') + '</small></span></div>').join('') || '<p class="muted">Ninguém assistindo no momento.</p>';
+  $('#ov-epg-card').classList.toggle('hidden', !o.epg.length);
+  $('#ov-epg').innerHTML = o.epg.map((g) => '<div class="item"><span class="txt"><b>' + esc(g.key) + '</b><small>' + esc(g.message || 'atualizado ' + ago(g.updated)) + '</small></span><span class="pill ' + (g.status === 'ok' ? 'ok' : g.status === 'error' ? 'err' : 'warn') + '">' + (g.status === 'ok' ? 'pronto' : g.status === 'error' ? 'falhou' : 'carregando') + '</span></div>').join('');
+}
+$('#ov-addr').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  // na rede local (http) o navegador nao libera navigator.clipboard
+  const t = document.createElement('textarea'); t.value = b.dataset.copy; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (_) {}
+  t.remove(); b.focus(); toast(ok ? 'Endereço copiado.' : 'Não foi possível copiar. Selecione o endereço e copie.', !ok);
+});
+// ---------- metricas ----------
+let usDays = 7, usPick = -1, usData = null;
+const hm = (sec) => { const m = Math.round(sec / 60); return m < 1 ? (sec > 0 ? 'menos de 1 min' : '0 min') : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : ''); };
+const dayName = (d, long) => new Date(d + 'T12:00').toLocaleDateString('pt-BR', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { day: 'numeric', month: 'short' }).replace('.', '');
+const meter = (label, value, pct) => '<div class="stack" style="gap:8px"><div class="row" style="justify-content:space-between"><span>' + label + '</span><span class="muted">' + value + '</span></div><div class="bar ' + (pct >= 95 ? 'full' : pct >= 80 ? 'warn' : '') + '" role="img" aria-label="' + label + ': ' + pct + '%"><i style="width:' + pct + '%"></i></div></div>';
+const rank = (title, list, name) => (list.length ? '<h3>' + title + '</h3><div class="rank">' + list.map((x) => '<div><div class="row"><span>' + esc(name(x)) + '</span><span>' + hm(x.sec) + '</span></div><div class="bar" aria-hidden="true"><i style="width:' + Math.max(2, Math.round(x.sec / list[0].sec * 100)) + '%"></i></div></div>').join('') + '</div>' : '');
+async function drawMetrics() {
+  const days = usDays, m = await api('metrics?days=' + days + '&tz=' + new Date().getTimezoneOffset());
+  if (days !== usDays) return; // trocou o periodo enquanto carregava
+  const n = m.now;
+  $('#ov-now').innerHTML = [[n.watching, 'assistindo'], [n.devices.length, n.devices.length === 1 ? 'aparelho ativo' : 'aparelhos ativos'], [bytes(n.bytesPerSec) + '/s', 'enviando'], [n.peakToday, 'ao mesmo tempo, no pico de hoje']].map(([v, l]) => '<div><b>' + v + '</b><span>' + l + '</span></div>').join('');
+  $('#ov-dev-box').classList.toggle('hidden', !n.devices.length);
+  $('#ov-devices').innerHTML = n.devices.map((d) => '<div class="item"><span class="ico">' + ico('tv') + '</span><span class="txt"><b>' + esc(d.name) + '</b><small>' + esc(d.ip) + ' · ' + ago(d.at) + '</small></span></div>').join('') + '<p class="small muted">Usaram o servidor nos últimos 5 minutos. Nas últimas 24 h: ' + n.devices24h + '.</p>';
+  $('#ov-recent').innerHTML = m.recent.map((r) => '<div class="item"><span class="ico">' + ico('film') + '</span><span class="txt"><b>' + esc(r.title || 'Sem título') + '</b><small>' + [r.episode, r.profile, ago(r.ts)].filter(Boolean).map(esc).join(' · ') + '</small></span><span class="pill ' + (r.done ? 'ok' : '') + '">' + (r.done ? 'Visto' : r.pct + '%') + '</span></div>').join('') || '<p class="muted">Nada assistido ainda.</p>';
+  const mem = Math.round((1 - m.system.memFree / m.system.memTotal) * 100);
+  $('#ov-sys').innerHTML = meter('Processador', m.system.cpu + '%', m.system.cpu) + meter('Memória', bytes(m.system.memTotal - m.system.memFree) + ' de ' + bytes(m.system.memTotal), mem) + '<div class="row" style="justify-content:space-between"><span>Enviado hoje</span><span class="muted">' + bytes(n.bytesToday) + '</span></div>';
+  const open = $('#us-table') && $('#us-table').open; // a atualizacao automatica nao fecha a tabela
+  usData = m; const total = m.days.reduce((s, d) => s + d.sec, 0), max = Math.max(...m.days.map((d) => d.sec));
+  if (!total) { $('#us-body').innerHTML = '<div class="empty">' + ico('tv') + '<b>Ainda sem dados</b><span>O tempo assistido começa a aparecer aqui quando alguém der play. Contando desde ' + new Date(m.since).toLocaleDateString('pt-BR') + '.</span></div>'; return; }
+  if (!$('#us-chart') || $('#us-chart').children.length !== m.days.length) $('#us-body').innerHTML = '<p id="us-read" aria-live="polite"></p><div class="chart" id="us-chart" tabindex="0" role="group" aria-label="Tempo assistido por dia. Use as setas para ver cada dia.">' + m.days.map(() => '<i></i>').join('') + '</div><div class="axis" id="us-axis"></div><div id="us-more" class="stack"></div>';
+  $$('#us-chart i').forEach((el, i) => { const v = m.days[i].sec; el.classList.toggle('zero', !v); el.style.setProperty('--h', v ? Math.max(3, v / max * 100) + '%' : '0'); });
+  $('#us-axis').innerHTML = '<span>' + dayName(m.days[0].day) + '</span><span>Hoje</span>';
+  $('#us-more').innerHTML = rank('Quem mais assistiu', m.profiles, (x) => x.name) + rank('Mais assistidos', m.titles, (x) => x.title) +
+    '<details id="us-table"' + (open ? ' open' : '') + '><summary>' + ico('chevron') + 'Ver dia a dia</summary><table class="tbl">' + [...m.days].reverse().map((d) => '<tr><th scope="row">' + dayName(d.day, true) + '</th><td>' + hm(d.sec) + '</td></tr>').join('') + '</table></details><p class="small muted">Contando desde ' + new Date(m.since).toLocaleDateString('pt-BR') + '. Pausas não contam.</p>';
+  pickDay(usPick);
+}
+function pickDay(i) {
+  const d = usData.days, total = d.reduce((s, x) => s + x.sec, 0); usPick = i;
+  $$('#us-chart i').forEach((el, k) => el.classList.toggle('on', i < 0 || k === i));
+  const t = i < 0 ? '<b style="font-size:24px">' + hm(total) + '</b> <span class="muted">nos últimos ' + d.length + ' dias</span>' : '<b style="font-size:24px">' + hm(d[i].sec) + '</b> <span class="muted">' + dayName(d[i].day, true) + '</span>';
+  if ($('#us-read')._t !== t) $('#us-read').innerHTML = $('#us-read')._t = t;
+}
+const dayAt = (e) => { const r = $('#us-chart').getBoundingClientRect(); return Math.max(0, Math.min(usData.days.length - 1, Math.floor((e.clientX - r.left) / r.width * usData.days.length))); };
+$('#us-body').addEventListener('pointerdown', (e) => { if (e.target.closest('#us-chart')) pickDay(dayAt(e)); });
+$('#us-body').addEventListener('pointermove', (e) => { if (e.target.closest('#us-chart')) pickDay(dayAt(e)); });
+$('#us-body').addEventListener('pointerout', (e) => { if (e.pointerType === 'mouse' && e.target.closest('#us-chart') && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('#us-chart'))) pickDay(-1); });
+$('#us-body').addEventListener('keydown', (e) => {
+  if (e.target.id !== 'us-chart') return;
+  const n = usData.days.length, i = { ArrowLeft: usPick < 0 ? n - 1 : Math.max(0, usPick - 1), ArrowRight: usPick < 0 ? 0 : Math.min(n - 1, usPick + 1), Home: 0, End: n - 1, Escape: -1 }[e.key];
+  if (i !== undefined) { e.preventDefault(); pickDay(i); }
+});
+$('#us-range').addEventListener('click', (e) => { const n = +e.target.dataset.days; if (!n) return; usDays = n; usPick = -1; $$('#us-range button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.days === n)); drawMetrics().catch(oops); });
+
+async function drawDisk() {
+  let html;
+  try {
+    const v = (await api('disk')).volumes;
+    html = v.map((d) => {
+      const pct = Math.min(100, Math.round((1 - d.free / d.total) * 100));
+      return '<div class="stack" style="gap:8px"><div><b style="color:var(--text);font-size:20px">' + bytes(d.free) + '</b> livres de ' + bytes(d.total) + ' em disco' + '</div><div class="bar ' + (pct >= 95 ? 'full' : pct >= 80 ? 'warn' : '') + '" role="img" aria-label="' + pct + '% usado"><i style="width:' + pct + '%"></i></div>' +
+        (pct >= 95 ? '<small style="color:var(--err)">O disco está quase cheio. Exclua algo em Arquivos.</small>' : '') + (v.length > 1 ? '<small>Usado por: ' + d.uses.map((u) => esc(u.label)).join(', ') + '</small>' : '') + '</div>';
+    }).join('') || 'Não foi possível ler o espaço em disco.';
+  } catch (err) { html = esc(err.message); }
+  $$('[data-disk]').forEach((el) => { el.innerHTML = html; });
 }
 
-async function keys() {
-  const k = await api('keys');
-  $$('[data-hint]').forEach((el) => { const v = k[el.dataset.hint]; el.textContent = v.env ? 'variável de ambiente' : v.set ? 'definida ' + (v.hint || '') : 'vazia'; el.className = 'pill ' + (v.set ? 'ok' : ''); });
-  $$('#keys-form input').forEach((i) => { i.value = ''; });
+// ---------- downloads ----------
+const badge = (n) => $$('.badge').forEach((b) => { b.textContent = n || ''; });
+const fillLibs = (sel, list) => { const v = sel.value; sel.innerHTML = list.map((l) => '<option value="' + esc(l.id) + '">' + esc(l.name || l.path) + '</option>').join(''); if (list.some((l) => l.id === v)) sel.value = v; };
+async function downloads() {
+  drawDisk();
+  const list = (await api('vod')).libraries;
+  fillLibs($('#dl-form').elements.library, list);
+  $('#dl-nolib').classList.toggle('hidden', !!list.length); $('#dl-form').classList.toggle('hidden', !list.length);
+  await drawDownloads();
 }
-$('#keys-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const body = {};
-  $$('#keys-form input').forEach((i) => { if (i.value.trim()) body[i.name] = i.value.trim(); });
-  if (!Object.keys(body).length) return msg('keys-msg', 'Nada para salvar.');
-  try { await api('keys', body); msg('keys-msg', 'Salvo.', true); keys(); } catch (err) { msg('keys-msg', err.message); }
+const DL_STATE = { queued: ['Na fila', ''], active: ['Baixando', 'warn'], paused: ['Pausado', ''], done: ['Pronto', 'ok'], error: ['Falhou', 'err'] };
+const DL_ACTS = { queued: ['pause', 'remove'], active: ['pause', 'remove'], paused: ['resume', 'remove'], error: ['resume', 'remove'], done: ['remove'] };
+let dlRunning = 0;
+async function drawDownloads() {
+  const s = await api('downloads'), box = $('#dl-list');
+  $('#dl-aria').classList.toggle('hidden', !!s.aria2);
+  $('#dl-empty').classList.toggle('hidden', !!s.downloads.length); $('#dl-title').classList.toggle('hidden', !s.downloads.length);
+  const rows = new Map($$('.dl', box).map((el) => [el.dataset.id, el]));
+  s.downloads.forEach((d, i) => {
+    // so o texto muda a cada atualizacao; os botoes ficam, para nao perder toque nem foco
+    let el = rows.get(d.id);
+    if (!el) { el = document.createElement('div'); el.className = 'dl'; el.dataset.id = d.id; el.innerHTML = '<div data-info></div><div data-note></div><div data-acts></div>'; }
+    rows.delete(d.id);
+    if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);
+    el._d = d;
+    const pct = d.total ? Math.min(100, Math.floor(d.done / d.total * 100)) : 0, st = DL_STATE[d.status], parts = [];
+    if (d.status === 'done') parts.push(bytes(d.total), 'em ' + d.libraryName, ago(d.finishedAt));
+    else {
+      if (d.phase) parts.push(d.phase === 'metadata' ? 'Buscando informações do torrent' : 'Conferindo o que já foi baixado');
+      parts.push(d.total ? pct + '% de ' + bytes(d.total) : d.done ? bytes(d.done) : '');
+      if (d.status === 'active' && d.speed) { parts.push(bytes(d.speed) + '/s'); if (d.total) parts.push('faltam ' + dur((d.total - d.done) / d.speed)); }
+      if (d.status === 'active' && d.type === 'torrent') parts.push(d.peers ? plural(d.peers, 'conexão', 'conexões') : 'procurando quem compartilha');
+    }
+    $('[data-info]', el).innerHTML = '<div class="row" style="align-items:flex-start"><b class="grow">' + esc(d.name) + '</b><span class="pill ' + st[1] + '">' + st[0] + '</span></div>' +
+      (d.status === 'done' ? '' : '<div class="bar" role="progressbar" aria-label="Progresso" aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i></div>') + '<small class="muted">' + parts.filter(Boolean).map(esc).join(' · ') + '</small>' + '';
+    // o aviso so e redesenhado quando muda, para nao fechar o detalhe aberto
+    const slow = d.status === 'active' && d.idle >= 120, note = d.error ? '<div class="alert err">' + ico('alert') + '<div class="grow"><b>' + esc(d.error.charAt(0).toUpperCase() + d.error.slice(1)) + '</b>' + why(d.hint, d.detail) + '</div></div>' :
+      slow ? '<div class="alert">' + ico('alert') + '<div class="grow"><b>Sem progresso há ' + dur(d.idle) + '</b>' + why(d.type === 'torrent' ? 'Talvez ninguém esteja compartilhando este torrent agora. Pode deixar tentando ou procurar outro com mais pessoas compartilhando.' : 'O site está muito lento. Pode deixar tentando, ou pausar e continuar.') + '</div></div>' : '';
+    if (el._note !== note) $('[data-note]', el).innerHTML = el._note = note;
+    if (el.dataset.status !== d.status) {
+      el.dataset.status = d.status;
+      const label = { pause: 'Pausar', resume: d.status === 'error' ? 'Tentar de novo' : 'Continuar', remove: d.status === 'done' ? 'Tirar da lista' : 'Cancelar' };
+      $('[data-acts]', el).innerHTML = DL_ACTS[d.status].map((a) => '<button class="btn sm' + (a === 'remove' && d.status !== 'done' ? ' danger' : '') + '" data-dl="' + a + '">' + label[a] + '</button>').join('');
+    }
+  });
+  rows.forEach((el) => el.remove());
+  const n = s.downloads.filter((d) => d.status === 'active' || d.status === 'queued').length;
+  if (n < dlRunning) drawDisk();
+  dlRunning = n; badge(n);
+}
+$('#dl-list').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-dl]'); if (!b) return;
+  const d = b.closest('.dl')._d, op = b.dataset.dl, run = () => api('downloads/action', { id: d.id, op }).then(drawDownloads);
+  if (op === 'remove' && d.status !== 'done') formSheet({ title: 'Cancelar este download?', text: d.name + ': o que já foi baixado será apagado.', ok: 'Cancelar download', danger: true, run }).querySelector('[data-x]').textContent = 'Voltar';
+  else busy(b, run).catch(oops);
 });
-$('#keys-clear').onclick = async () => {
-  const names = prompt('Quais chaves remover? Escreva separado por vírgula: tmdb, wyzie, opensubtitles, subdl');
-  if (!names) return;
-  const map = { tmdb: ['tmdbApiKey'], wyzie: ['wyzieApiKey'], opensubtitles: ['opensubtitlesApiKey', 'opensubtitlesUsername', 'opensubtitlesPassword'], subdl: ['subdlApiKey'] };
-  const body = {};
-  names.split(',').map((s) => s.trim().toLowerCase()).forEach((n) => (map[n] || []).forEach((k) => { body[k] = ''; }));
-  try { await api('keys', body); msg('keys-msg', 'Removidas.', true); keys(); } catch (err) { msg('keys-msg', err.message); }
-};
-$('#keys-test').onclick = async () => {
+let dlFrom = 'url';
+$('#dl-form .seg').addEventListener('click', (e) => {
+  const from = e.target.dataset.from; if (!from) return;
+  dlFrom = from; msg('dl-msg', '');
+  $$('#dl-form .seg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.from === from));
+  $$('[data-src-url]').forEach((x) => x.classList.toggle('hidden', from !== 'url')); $$('[data-src-file]').forEach((x) => x.classList.toggle('hidden', from !== 'file'));
+});
+$('#dl-form').addEventListener('submit', (e) => {
+  e.preventDefault(); msg('dl-msg', '');
+  const f = e.target.elements, file = f.file.files[0], body = { library: f.library.value, folder: f.folder.value };
+  busy($('#dl-form .primary'), async () => {
+    if (dlFrom === 'file') {
+      if (!file) throw new Error('Escolha um arquivo .torrent.');
+      if (file.size > 10e6) throw new Error('O arquivo .torrent é grande demais.');
+      body.torrent = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(new Error('Não foi possível ler o arquivo.')); r.readAsDataURL(file); });
+      body.torrentName = file.name.replace(/\.torrent$/i, '');
+    } else { body.url = f.url.value.trim(); body.name = f.name.value; if (!body.url) throw new Error('Cole um link para baixar.'); }
+    await api('downloads', body);
+    f.url.value = f.name.value = f.file.value = '';
+    toast('Download adicionado.'); await drawDownloads();
+  }).catch((err) => msg('dl-msg', err.message));
+});
+
+// ---------- arquivos ----------
+let fi = { lib: '', path: '', entries: [] };
+const fiHash = (lib, p) => '#files/' + encodeURIComponent(lib) + (p ? '/' + encodeURIComponent(p) : '');
+async function files(lib, p) {
+  const list = (await api('vod')).libraries, has = list.length > 0;
+  fillLibs($('#fi-lib'), list); $('#fi-pick').classList.toggle('hidden', !has); $('#fi-crumbs').classList.toggle('hidden', !has);
+  if (!has) { $('#fi-list').innerHTML = '<div class="empty">' + ico('folder') + '<b>Nenhuma pasta ainda</b><span>Crie uma pasta para guardar seus vídeos.</span><button class="btn primary" data-newfolder>Criar pasta</button></div>'; return; }
+  if (list.some((l) => l.id === lib)) $('#fi-lib').value = lib;
+  const id = $('#fi-lib').value, name = $('#fi-lib').selectedOptions[0].textContent;
+  if (id !== lib) p = '';
+  let r;
+  try { r = await api('files?library=' + encodeURIComponent(id) + '&path=' + encodeURIComponent(p || '')); }
+  catch (err) { $('#fi-crumbs').innerHTML = p ? '<a href="' + fiHash(id) + '">' + esc(name) + '</a>' : ''; $('#fi-list').innerHTML = '<p class="msg err" style="padding:12px 0">' + esc(err.message) + '</p>'; return; }
+  fi = { lib: id, path: r.path, entries: r.entries };
+  const parts = r.path ? r.path.split('/') : [];
+  $('#fi-crumbs').classList.toggle('hidden', !parts.length);
+  $('#fi-crumbs').innerHTML = [name, ...parts].map((n, i, all) => (i === all.length - 1 ? '<b>' + esc(n) + '</b>' : '<a href="' + fiHash(id, parts.slice(0, i).join('/')) + '">' + esc(n) + '</a><span class="muted">/</span>')).join('');
+  $('#fi-crumbs').scrollLeft = 1e6;
+  $('#fi-list').innerHTML = r.entries.map((f, i) => {
+    const txt = '<span class="ico ' + (f.dir ? 'hot' : '') + '">' + ico(f.dir ? 'folder' : f.video ? 'film' : 'file') + '</span><span class="txt"><b>' + esc(f.name) + '</b><small>' + (f.dir ? 'Pasta' : bytes(f.size) + ' · ' + new Date(f.mtime).toLocaleDateString('pt-BR')) + '</small></span>';
+    return '<div class="item" data-i="' + i + '">' + (f.dir ? '<button class="open" data-open>' + txt + '</button>' : txt) + more(f.name) + '</div>';
+  }).join('') || '<div class="empty">' + ico('folder') + '<b>Pasta vazia</b><a class="btn" href="#downloads">Baixar algo</a></div>';
+}
+$('#fi-lib').onchange = (e) => { location.hash = fiHash(e.target.value); };
+$('#fi-list').addEventListener('click', (e) => {
+  const row = e.target.closest('.item'); if (!row) return;
+  const f = fi.entries[+row.dataset.i], at = (fi.path ? fi.path + '/' : '') + f.name, body = { library: fi.lib, path: at }, reload = () => files(fi.lib, fi.path);
+  if (e.target.closest('[data-open]')) { location.hash = fiHash(fi.lib, at); return; }
+  if (!e.target.closest('[data-more]')) return;
+  const dot = f.dir ? -1 : f.name.lastIndexOf('.'), stem = dot > 0 ? f.name.slice(0, dot) : f.name;
+  actions(f.name, [
+    { icon: 'edit', label: 'Renomear', run() {
+      const d = formSheet({ title: 'Renomear ' + (f.dir ? 'pasta' : 'arquivo'), body: '<label class="field"><span>Novo nome</span><input name="name" value="' + esc(stem) + '" autocomplete="off" required>' + (dot > 0 ? '<small>O final ' + esc(f.name.slice(dot)) + ' é mantido.</small>' : '') + '</label>',
+        async run(form) { const n = form.elements.name.value.trim(); if (n === stem) return; const r = await api('files/rename', Object.assign({}, body, { name: n })); toast('Agora se chama "' + r.name + '".'); await reload(); } });
+      $('input', d).select();
+    } },
+    { icon: 'trash', label: 'Excluir', danger: true, run() {
+      formSheet({ title: f.dir ? 'Excluir a pasta inteira?' : 'Excluir este arquivo?', text: '"' + f.name + '"' + (f.dir ? ' e tudo o que há nela serão apagados' : ' será apagado') + ' do servidor. Não dá para desfazer.', ok: 'Excluir', danger: true,
+        async run() { await api('files/delete', body); toast('Excluído.'); await reload(); } });
+    } }]);
+});
+
+// ---------- biblioteca ----------
+let lib = { libraries: [], stats: [], mediaDir: '' };
+const kindSelect = (k) => '<label class="field"><span>O que tem nela</span><select name="kind">' + [['auto', 'Filmes e séries'], ['movies', 'Só filmes'], ['series', 'Só séries']].map(([v, l]) => '<option value="' + v + '"' + (k === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>';
+async function library() {
+  const s = lib = await api('vod');
+  $('#libs').innerHTML = s.libraries.map((l, i) => {
+    const x = s.stats.find((y) => y.id === l.id);
+    const what = !x ? 'Atualizando…' : x.error ? '' : [x.movies || !x.series ? plural(x.movies, 'filme', 'filmes') : '', x.series ? plural(x.series, 'série', 'séries') + ' (' + plural(x.episodes, 'episódio', 'episódios') + ')' : ''].filter(Boolean).join(' · ');
+    return '<div class="item" data-i="' + i + '"><button class="open" data-open><span class="ico hot">' + ico('folder') + '</span><span class="txt"><b>' + esc(l.name || l.path) + '</b><small>' + (x && x.error ? '<span style="color:var(--err)">Pasta não encontrada no servidor</span>' : what) + '</small></span></button>' + more(l.name || l.path) + '</div>';
+  }).join('') || '<div class="empty">' + ico('film') + '<b>Sua biblioteca está vazia</b><span>Crie uma pasta nova ou use uma que já existe no servidor.</span></div>';
+  $('#vod-url').textContent = location.origin + '/vod';
+  $('#vod-status').textContent = s.scanning ? 'Procurando vídeos…' : plural(s.movies, 'filme', 'filmes') + ' e ' + plural(s.series, 'série', 'séries') + ' · ' + ago(s.scannedAt);
+  $('#vod-ffmpeg').textContent = s.ffmpeg ? 'ffmpeg encontrado: ' + s.ffmpeg : 'ffmpeg não encontrado (opcional).';
+}
+const later = () => setTimeout(() => { if (current === 'library') library().catch(() => {}); }, 1500);
+/** relê a lista antes de gravar: a API recebe a lista inteira */
+async function saveLibs(change) { const list = (await api('vod')).libraries.map((l) => Object.assign({}, l)); await api('vod', { libraries: change(list) }); await library(); later(); }
+async function newFolder() {
+  try { lib = await api('vod'); } catch (err) { return oops(err); }
+  const d = formSheet({ title: 'Criar pasta', text: 'Ela é criada no servidor e já entra na biblioteca.', ok: 'Criar pasta',
+    body: '<label class="field"><span>Nome</span><input name="name" maxlength="60" placeholder="Ex.: Filmes" autocomplete="off" required></label>' + kindSelect('auto') +
+      '<details><summary>' + ico('chevron') + 'Escolher onde criar</summary><label class="field"><span>Criar dentro de</span><input name="parent" autocapitalize="off" spellcheck="false" value="' + esc(lib.mediaDir) + '"></label></details>',
+    async run(f) {
+      const r = await api('vod/folder', { name: f.elements.name.value, parent: f.elements.parent.value, kind: f.elements.kind.value });
+      toast(r.existed ? 'A pasta já existia e entrou na biblioteca.' : 'Pasta "' + r.library.name + '" criada.');
+      await VIEWS[current][2](); if (current === 'library') later();
+    } });
+  $('input', d).focus();
+}
+function editLib(l) {
+  formSheet({ title: l ? 'Editar pasta' : 'Usar pasta existente', text: l ? '' : 'Mostra no app os vídeos de uma pasta que já está no servidor.', ok: l ? 'Salvar' : 'Adicionar',
+    body: '<label class="field"><span>Caminho no servidor</span><input name="path" autocapitalize="off" spellcheck="false" required placeholder="Ex.: /mnt/filmes ou D:\\Filmes" value="' + esc(l ? l.path : '') + '"></label><label class="field"><span>Nome no app</span><input name="name" maxlength="60" placeholder="Ex.: Filmes" value="' + esc(l ? l.name : '') + '"></label>' + kindSelect(l ? l.kind : 'auto'),
+    async run(f) {
+      const v = { path: f.elements.path.value.trim(), name: f.elements.name.value.trim(), kind: f.elements.kind.value };
+      await saveLibs((list) => (l ? list.map((x) => (x.id === l.id ? Object.assign(x, v) : x)) : [...list, v])); toast('Salvo.');
+    } });
+}
+$('#lib-add').onclick = () => editLib(null);
+$('#lib-rescan').onclick = (e) => busy(e.currentTarget, async () => { await api('vod/rescan', {}); $('#vod-status').textContent = 'Procurando vídeos…'; await new Promise((r) => setTimeout(r, 1200)); await library(); toast('Biblioteca atualizada.'); }).catch(oops);
+$('#libs').addEventListener('click', (e) => {
+  const row = e.target.closest('.item'); if (!row) return;
+  const l = lib.libraries[+row.dataset.i], open = () => { location.hash = fiHash(l.id); };
+  if (e.target.closest('[data-open]')) return open();
+  if (e.target.closest('[data-more]')) actions(l.name || l.path, [{ icon: 'folder', label: 'Ver arquivos', run: open }, { icon: 'edit', label: 'Editar', run: () => editLib(l) },
+    { icon: 'trash', label: 'Tirar da biblioteca', danger: true, run: () => { formSheet({ title: 'Tirar "' + (l.name || l.path) + '" da biblioteca?', text: 'Os vídeos deixam de aparecer no app, mas os arquivos continuam no servidor.', ok: 'Tirar', danger: true, run: () => saveLibs((list) => list.filter((x) => x.id !== l.id)) }); } }]);
+});
+
+// ---------- chaves ----------
+const KEYS = [
+  { title: 'TMDB', sub: 'Sinopses, elenco e notas', fields: [['tmdbApiKey', 'Chave (API key v3 ou token v4)']] },
+  { title: 'Wyzie', sub: 'Legendas', fields: [['wyzieApiKey', 'Chave']] },
+  { title: 'OpenSubtitles', sub: 'Legendas', fields: [['opensubtitlesApiKey', 'Chave'], ['opensubtitlesUsername', 'Usuário (opcional)'], ['opensubtitlesPassword', 'Senha (opcional)']] },
+  { title: 'SubDL', sub: 'Legendas', fields: [['subdlApiKey', 'Chave']] }];
+let keyState = {};
+async function keys() {
+  keyState = await api('keys');
+  $('#keys').innerHTML = '<div class="card list" style="padding-block:6px">' + KEYS.map((k, i) => { const v = keyState[k.fields[0][0]];
+    return '<div class="item"><span class="ico ' + (v.set ? 'hot' : '') + '">' + ico('key') + '</span><span class="txt"><b>' + k.title + '</b><small>' + k.sub + (v.set ? ' · ' + (v.env ? 'definida no sistema' : 'termina em ' + esc((v.hint || '').replace('…', ''))) : '') + '</small></span><button class="btn sm" data-key="' + i + '" aria-label="' + (v.set ? 'Trocar' : 'Adicionar') + ' chave ' + k.title + '">' + (v.set ? 'Trocar' : 'Adicionar') + '</button></div>'; }).join('') + '</div>';
+}
+$('#keys').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-key]'); if (!b) return;
+  const k = KEYS[+b.dataset.key], any = k.fields.some(([n]) => keyState[n].set && !keyState[n].env);
+  const d = formSheet({ title: k.title, text: k.sub, extra: any ? '<button type="button" class="btn danger block" data-clear>Remover ' + k.title + '</button>' : '',
+    body: k.fields.map(([n, l]) => '<label class="field"><span>' + l + '</span><input name="' + n + '" ' + (/Password/.test(n) ? 'type="password" autocomplete="new-password"' : 'autocomplete="off" autocapitalize="off" spellcheck="false"') + (keyState[n].env ? ' disabled' : '') + ' placeholder="' + (keyState[n].set ? 'Já preenchido. Digite para trocar' : '') + '"></label>').join(''),
+    async run(f) { const body = {}; k.fields.forEach(([n]) => { const v = f.elements[n].value.trim(); if (v) body[n] = v; }); if (!Object.keys(body).length) throw new Error('Preencha a chave.'); await api('keys', body); toast('Chave salva.'); await keys(); } });
+  const c = $('[data-clear]', d);
+  if (c) c.onclick = () => busy(c, async () => { await api('keys', Object.fromEntries(k.fields.map(([n]) => [n, '']))); d.close(); toast(k.title + ' removido.'); await keys(); }).catch((err) => d.say(err.message));
+});
+$('#keys-test').onclick = (e) => busy(e.currentTarget, async () => {
   msg('keys-msg', 'Testando…', true);
-  try {
-    const r = await fetch('/api/subs/test').then((x) => x.json());
-    const lines = Object.entries(r).map(([k, v]) => k + ': ' + v.msg);
-    msg('keys-msg', lines.length ? lines.join(' · ') : 'Nenhum serviço de legendas configurado.', Object.values(r).every((v) => v.ok));
-  } catch (err) { msg('keys-msg', err.message); }
-};
+  const r = await fetch('/api/subs/test').then((x) => x.json()), all = Object.entries(r);
+  msg('keys-msg', all.map(([k, v]) => k + ': ' + v.msg).join(' · ') || 'Nenhum serviço de legendas configurado.', all.length > 0 && all.every(([, v]) => v.ok));
+}).catch((err) => msg('keys-msg', err.message));
 
 // ---------- casas ----------
 const DEVICE_DEFAULT = { userAgent: 'Mozilla/5.0 (Linux; Android 11; BRAVIA 4K GB) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36 CrKey/1.56.500000 SmartTV',
@@ -233,193 +638,107 @@ const DEVICE_DEFAULT = { userAgent: 'Mozilla/5.0 (Linux; Android 11; BRAVIA 4K G
 let houseList = [];
 async function houses() {
   houseList = (await api('houses')).houses;
-  const el = $('#houses');
-  if (!houseList.length) { el.innerHTML = '<div class="card muted">Nenhuma casa ainda. Ela aparece quando um aparelho entra com uma fonte.</div>'; return; }
-  el.innerHTML = houseList.map((h, i) => {
-    const d = Object.assign({}, DEVICE_DEFAULT, h.device || {});
-    const hdrs = (d.extraHeaders || []).map((x) => x.k + ': ' + x.v).join('\n');
-    return '<div class="card" data-i="' + i + '">' +
-      '<div class="row"><h3 style="margin:0">' + esc(h.name) + '</h3><span class="pill">atualizada ' + ago(h.updatedAt) + '</span>' +
-      (h.parental.pin ? '<span class="pill ok">PIN ativo</span>' : '') + '</div>' +
-      '<h3>Fontes</h3><div class="srcs" data-srcs><span class="muted">carregando…</span></div>' +
-      '<div class="row" style="margin:8px 0 14px"><button class="btn" data-act="src-add">+ Adicionar fonte</button></div>' +
-      '<p class="muted">Perfis: ' + (h.profiles.map((p) => esc(p.name) + (p.kids ? ' (infantil)' : '') + (p.pinLocked ? ' 🔒' : '')).join(', ') || 'nenhum') + '</p>' +
-      '<details><summary style="cursor:pointer">Identidade do aparelho (headers enviados ao provedor)</summary>' +
-      '<label>User-Agent</label><input data-f="userAgent" value="' + esc(d.userAgent) + '">' +
-      '<div class="row"><div class="grow"><label>MAC</label><input data-f="mac" value="' + esc(d.mac) + '"></div><div class="grow"><label>Device ID</label><input data-f="deviceId" value="' + esc(d.deviceId) + '"></div>' +
-      '<div class="grow"><label>Device Key</label><input data-f="deviceKey" value="' + esc(d.deviceKey) + '"></div></div>' +
-      '<div class="row"><div class="grow"><label>Tipo</label><input data-f="deviceType" value="' + esc(d.deviceType) + '"></div><div class="grow"><label>App</label><input data-f="appType" value="' + esc(d.appType) + '"></div>' +
-      '<div class="grow"><label>Versão</label><input data-f="version" value="' + esc(d.version) + '"></div><div class="grow"><label>Ao vivo</label><select data-f="liveExt"><option value="m3u8"' + (d.liveExt !== 'ts' ? ' selected' : '') + '>HLS (.m3u8)</option><option value="ts"' + (d.liveExt === 'ts' ? ' selected' : '') + '>MPEG-TS (.ts)</option></select></div></div>' +
-      '<label><input type="checkbox" data-f="sendIdHeaders" style="width:auto"' + (d.sendIdHeaders ? ' checked' : '') + '> Enviar X-Mac / X-Device-Id / X-Device-Key / X-Device-Type</label>' +
-      '<label>Headers extras (um por linha, "Nome: valor")</label><textarea data-f="extraHeaders">' + esc(hdrs) + '</textarea>' +
-      '<div class="row" style="margin-top:10px"><button class="btn primary" data-act="device">Salvar identidade</button><button class="btn" data-act="default">Restaurar padrão</button></div></details>' +
-      '<div class="row" style="margin-top:12px">' + (h.parental.pin ? '<button class="btn" data-act="parental">Remover PIN esquecido</button>' : '') +
-      '<button class="btn danger" data-act="delete">Apagar casa…</button></div><div class="msg"></div></div>';
-  }).join('');
-  $$('#houses > .card').forEach((card) => drawSources(card));
+  $('#houses').innerHTML = houseList.map((h, i) => '<div class="card stack" data-i="' + i + '"><div class="row"><div class="grow"><h2 style="overflow-wrap:anywhere">' + esc(h.name) + '</h2><small class="muted">Atualizada ' + ago(h.updatedAt) + '</small></div>' + more(h.name, 'data-house') + '</div>' +
+    '<div class="row wrap" style="gap:8px">' + h.profiles.map((p) => '<span class="pill">' + esc(p.name) + (p.kids ? ' · infantil' : '') + (p.pinLocked ? ' · com PIN' : '') + '</span>').join('') + (h.parental.pin ? '<span class="pill ok">Controle parental ligado</span>' : '') + '</div>' +
+    '<h3 style="margin-bottom:-8px">Fontes</h3><div class="list" data-srcs><p class="muted">Carregando…</p></div><button class="btn block auto" data-srcadd>' + ico('plus') + 'Adicionar fonte</button></div>').join('') ||
+    '<div class="card empty">' + ico('tv') + '<b>Nenhuma casa ainda</b><span>Ela aparece aqui quando alguém entra no app com uma conta ou lista.</span></div>';
+  $$('#houses > [data-i]').forEach((card) => drawSources(card));
 }
-// ---------- fontes da casa ----------
 const KIND = { XTREAM: 'Conta Xtream', M3U: 'Lista M3U', STALKER: 'Portal Stalker', LOCAL: 'Biblioteca deste servidor' };
 const srcApi = (h, body) => api('house/sources', Object.assign({ id: h.id }, body));
 async function drawSources(card, list) {
   const h = houseList[+card.dataset.i], box = $('[data-srcs]', card);
-  try { list = list || (await srcApi(h, { op: 'list' })).sources; } catch (err) { box.innerHTML = '<span class="pill err">' + esc(err.message) + '</span>'; return; }
+  try { list = list || (await srcApi(h, { op: 'list' })).sources; } catch (err) { box.innerHTML = '<p class="msg err">' + esc(err.message) + '</p>'; return; }
   card._srcs = list;
-  box.innerHTML = list.length ? list.map((s, i) => {
-    const where = s.kind === 'XTREAM' ? (s.serverUrl || ('código ' + s.resellerCode)) + ' · ' + s.username : s.kind === 'M3U' ? (s.url || ('arquivo ' + s.fileName + ' (só no aparelho)')) : s.kind === 'STALKER' ? s.portal + ' · ' + s.mac : s.serverUrl;
-    return '<div class="src' + (s.enabled ? '' : ' off') + '"><div class="grow"><b>' + esc(s.name || s.serverTitle || KIND[s.kind]) + '</b> <span class="pill">' + KIND[s.kind] + '</span>' +
-      (s.main ? ' <span class="pill ok">conta principal</span>' : '') + (s.enabled ? '' : ' <span class="pill warn">desligada</span>') + '<small>' + esc(where) + '</small></div>' +
-      '<button class="btn" data-src="edit" data-si="' + i + '">Editar</button>' +
-      (s.main ? '' : '<button class="btn" data-src="toggle" data-si="' + i + '">' + (s.enabled ? 'Desligar' : 'Ligar') + '</button><button class="btn danger" data-src="remove" data-si="' + i + '">Remover</button>') + '</div>';
-  }).join('') : '<span class="muted">Nenhuma fonte.</span>';
+  box.innerHTML = list.map((s, i) => { const name = s.name || s.serverTitle || KIND[s.kind];
+    return '<div class="item"><span class="ico ' + (s.enabled ? 'hot' : '') + '">' + ico(s.kind === 'LOCAL' ? 'film' : 'tv') + '</span><span class="txt"><b>' + esc(name) + '</b><small>' + KIND[s.kind] + (s.main ? ' · principal' : '') + '</small></span>' + (s.enabled ? '' : '<span class="pill warn">Desligada</span>') + more(name, 'data-si="' + i + '"') + '</div>'; }).join('') || '<p class="muted">Nenhuma fonte.</p>';
 }
 function sourceForm(card, s) {
-  const h = houseList[+card.dataset.i];
-  const ov = document.createElement('div');
-  ov.className = 'overlay';
-  const main = s && s.main;
-  ov.innerHTML = '<form class="card"><h3 style="margin-top:0">' + (s ? 'Editar fonte' : 'Adicionar fonte') + '</h3>' +
-    '<label>Tipo</label><select name="kind"' + (s ? ' disabled' : '') + '>' + Object.entries(KIND).map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join('') + '</select>' +
-    '<label>Nome (opcional)</label><input name="name" maxlength="60">' +
-    '<div data-k="XTREAM"><label>Servidor (http://host:porta) ou código do revendedor</label><input name="server"' + (main ? ' disabled' : '') + '>' +
-      '<div class="row"><div class="grow"><label>Usuário</label><input name="username" autocomplete="off"' + (main ? ' disabled' : '') + '></div><div class="grow"><label>Senha</label><input name="password" type="password" autocomplete="new-password"' + (main ? ' disabled' : '') + '></div></div>' +
-      '<label>Ao vivo</label><select name="liveExt"><option value="">Padrão do aparelho</option><option value="m3u8">HLS (.m3u8)</option><option value="ts">MPEG-TS (.ts)</option></select>' +
-      (main ? '<p class="muted">É a conta da casa: usuário, senha e servidor não mudam por aqui.</p>' : '') + '</div>' +
-    '<div data-k="M3U"><label>Endereço da lista (http/https)</label><input name="url"><label>User-Agent (opcional)</label><input name="userAgent" placeholder="VLC/3.0.20 LibVLC/3.0.20"></div>' +
-    '<div data-k="STALKER"><label>Portal</label><input name="portal" placeholder="http://portal.exemplo:8080/c/"><div class="row"><div class="grow"><label>MAC</label><input name="mac" placeholder="00:1A:79:12:34:56"></div>' +
-      '<div class="grow"><label>Fuso horário (opcional)</label><input name="timezone" placeholder="America/Sao_Paulo"></div></div></div>' +
-    '<div data-k="LOCAL"><p class="muted">Os filmes e séries das pastas da aba Biblioteca, servidos por este servidor.</p></div>' +
-    '<div data-k="XTREAM M3U STALKER"><label>Guia de programação (XMLTV, opcional)</label><input name="epgUrl" placeholder="em branco: o guia da própria fonte"></div>' +
-    '<label><input type="checkbox" name="enabled" style="width:auto" checked> Ligada (entra no catálogo)</label>' +
-    '<div class="row" style="margin-top:14px"><button type="button" class="btn" data-x>Cancelar</button><span class="grow"></span><button type="button" class="btn" data-test>Testar</button><button class="btn primary">Salvar</button></div>' +
-    '<div class="msg"></div></form>';
-  const f = $('form', ov), m = $('.msg', ov);
-  const say = (t, ok) => { m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : 'err'); };
+  const h = houseList[+card.dataset.i], main = s && s.main, dis = main ? ' disabled' : '';
+  const inp = (label, name, attrs = '', hint = '') => '<label class="field"><span>' + label + '</span><input name="' + name + '" autocapitalize="off" spellcheck="false" ' + attrs + '>' + (hint ? '<small>' + hint + '</small>' : '') + '</label>';
   let resolved = null;
-  const sync = () => { const k = f.kind.value; $$('[data-k]', f).forEach((d) => { d.hidden = !d.dataset.k.split(' ').includes(k); }); f.enabled.closest('label').hidden = !!main; };
-  if (s) {
-    f.kind.value = s.kind;
-    for (const [k, v] of Object.entries({ name: s.name, server: s.resellerCode || s.serverUrl, username: s.username, password: s.password, liveExt: s.liveExt, url: s.url,
-      userAgent: s.userAgent, portal: s.portal, mac: s.mac, timezone: s.timezone, epgUrl: s.epgUrl })) if (f[k]) f[k].value = v || '';
-    f.enabled.checked = s.enabled !== false;
-  }
-  sync();
-  f.kind.onchange = sync;
-  const data = () => ({ id: s ? s.id : undefined, kind: f.kind.value, name: f.name.value, server: f.server.value, username: f.username.value, password: f.password.value,
-    liveExt: f.liveExt.value, url: f.url.value, userAgent: f.userAgent.value, portal: f.portal.value, mac: f.mac.value, timezone: f.timezone.value, epgUrl: f.epgUrl.value,
-    enabled: f.enabled.checked, resolvedUrl: resolved && resolved.url, serverTitle: resolved && resolved.title });
-  const close = () => ov.remove();
-  $('[data-x]', ov).onclick = close;
-  $('[data-test]', ov).onclick = async () => {
-    say('Testando…', true);
-    try {
-      const r = await srcApi(h, { op: 'test', source: data() });
-      if (r.resolvedUrl) resolved = { url: r.resolvedUrl, title: r.serverTitle };
-      say('✔ ' + r.message, true);
-    } catch (err) { say(err.message); }
-  };
-  f.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    say('Salvando…', true);
-    try {
+  const data = (f) => { const v = (n) => f.elements[n].value; return { id: s ? s.id : undefined, kind: v('kind'), name: v('name'), server: v('server'), username: v('username'), password: v('password'), liveExt: v('liveExt'), url: v('url'), userAgent: v('userAgent'),
+    portal: v('portal'), mac: v('mac'), timezone: v('timezone'), epgUrl: v('epgUrl'), enabled: f.elements.enabled.checked, resolvedUrl: resolved && resolved.url, serverTitle: resolved && resolved.title }; };
+  const test = async (f) => { const r = await srcApi(h, { op: 'test', source: data(f) }); if (r.resolvedUrl) resolved = { url: r.resolvedUrl, title: r.serverTitle }; return r; };
+  const d = formSheet({ title: s ? 'Editar fonte' : 'Adicionar fonte', extra: '<button type="button" class="btn block" data-test>Testar conexão</button>',
+    body: '<label class="field"><span>Tipo</span><select name="kind"' + (s ? ' disabled' : '') + '>' + Object.entries(KIND).map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join('') + '</select></label>' +
+      '<div class="stack" data-k="XTREAM">' + (main ? '<p class="muted small">É a conta principal da casa: servidor, usuário e senha não mudam por aqui.</p>' : '') + inp('Servidor ou código do revendedor', 'server', 'placeholder="http://servidor:porta"' + dis) + inp('Usuário', 'username', 'autocomplete="off"' + dis) + inp('Senha', 'password', 'type="password" autocomplete="new-password"' + dis) + '</div>' +
+      '<div class="stack" data-k="M3U">' + inp('Endereço da lista', 'url', 'inputmode="url" placeholder="https://…"') + '</div>' +
+      '<div class="stack" data-k="STALKER">' + inp('Portal', 'portal', 'inputmode="url" placeholder="http://portal.exemplo:8080/c/"') + inp('MAC', 'mac', 'placeholder="00:1A:79:12:34:56"') + '</div>' +
+      '<p class="muted" data-k="LOCAL">Mostra os filmes e séries das pastas da Biblioteca.</p>' +
+      '<label class="field"><span>Nome no app (opcional)</span><input name="name" maxlength="60"></label>' +
+      '<label class="check"><input type="checkbox" name="enabled" checked>Mostrar esta fonte no app</label>' +
+      '<details data-k="XTREAM M3U STALKER"><summary>' + ico('chevron') + 'Opções avançadas</summary><div class="stack" style="padding-top:6px"><label class="field" data-k="XTREAM"><span>Formato do ao vivo</span><select name="liveExt"><option value="">Padrão do aparelho</option><option value="m3u8">HLS (.m3u8)</option><option value="ts">MPEG-TS (.ts)</option></select></label>' +
+        '<div data-k="M3U">' + inp('User-Agent', 'userAgent', 'placeholder="VLC/3.0.20 LibVLC/3.0.20"') + '</div><div data-k="STALKER">' + inp('Fuso horário', 'timezone', 'placeholder="America/Sao_Paulo"') + '</div>' + inp('Guia de programação (XMLTV)', 'epgUrl', 'inputmode="url"', 'Em branco, usa o guia da própria fonte.') + '</div></details>',
+    async run(f) {
       // codigo do revendedor: resolve no teste antes de salvar
-      if (f.kind.value === 'XTREAM' && !main && !/[.:/]/.test(f.server.value.trim()) && !resolved) {
-        const r = await srcApi(h, { op: 'test', source: data() });
-        resolved = { url: r.resolvedUrl, title: r.serverTitle };
-      }
-      const r = await srcApi(h, { op: 'save', source: data() });
-      close(); drawSources(card, r.sources);
-    } catch (err) { say(err.message); }
-  });
-  document.body.appendChild(ov);
-  f.name.focus();
-}
-$('#houses').addEventListener('click', async (e) => {
-  const sa = e.target.dataset.src;
-  if (sa) {
-    const card = e.target.closest('.card'), s = card._srcs[+e.target.dataset.si], h = houseList[+card.dataset.i];
-    try {
-      if (sa === 'edit') return sourceForm(card, s);
-      if (sa === 'toggle') {
-        const r = await srcApi(h, { op: 'save', source: Object.assign({}, s, { server: s.resellerCode || s.serverUrl, enabled: !s.enabled }) });
-        return drawSources(card, r.sources);
-      }
-      if (sa === 'remove') {
-        if (!confirm('Remover a fonte "' + (s.name || KIND[s.kind]) + '"? Os aparelhos deixam de mostrar o conteúdo dela.')) return;
-        const r = await srcApi(h, { op: 'remove', id: s.id });
-        return drawSources(card, r.sources);
-      }
-    } catch (err) { const m = $('.msg', card); m.textContent = err.message; m.className = 'msg err'; }
-    return;
+      if (f.elements.kind.value === 'XTREAM' && !main && !/[.:/]/.test(f.elements.server.value.trim()) && !resolved) await test(f);
+      const r = await srcApi(h, { op: 'save', source: data(f) }); toast('Fonte salva.'); drawSources(card, r.sources);
+    } });
+  const f = $('form', d), el = f.elements;
+  const sync = () => { $$('[data-k]', f).forEach((x) => { x.hidden = !x.dataset.k.split(' ').includes(el.kind.value); }); el.enabled.closest('label').hidden = !!main; };
+  if (s) {
+    el.kind.value = s.kind;
+    for (const [k, v] of Object.entries({ name: s.name, server: s.resellerCode || s.serverUrl, username: s.username, password: s.password, liveExt: s.liveExt, url: s.url, userAgent: s.userAgent, portal: s.portal, mac: s.mac, timezone: s.timezone, epgUrl: s.epgUrl })) el[k].value = v || '';
+    el.enabled.checked = s.enabled !== false;
   }
-  const act = e.target.dataset.act; if (!act) return;
-  const card = e.target.closest('.card'), h = houseList[+card.dataset.i], m = $('.msg', card);
-  const say = (t, ok) => { m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : 'err'); };
-  if (act === 'src-add') return sourceForm(card, null);
-  try {
-    if (act === 'device' || act === 'default') {
-      let d = DEVICE_DEFAULT;
-      if (act === 'device') {
-        d = {};
-        $$('[data-f]', card).forEach((el) => { d[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; });
-        d.extraHeaders = d.extraHeaders.split('\n').map((l) => { const i = l.indexOf(':'); return i > 0 ? { k: l.slice(0, i).trim(), v: l.slice(i + 1).trim() } : null; }).filter(Boolean);
-      }
-      await api('house/device', { id: h.id, device: d });
-      say('Salvo. Os aparelhos usam a nova identidade ao reabrir o app.', true);
-      if (act === 'default') houses();
-    } else if (act === 'parental') {
-      if (!confirm('Remover o PIN do controle parental desta casa? As categorias marcadas continuam guardadas.')) return;
-      await api('house/parental-reset', { id: h.id }); say('PIN removido.', true); houses();
-    } else if (act === 'delete') {
-      if (prompt('Isso apaga perfis, histórico e listas desta casa neste servidor. Para confirmar, digite APAGAR') !== 'APAGAR') return;
-      await api('house/delete', { id: h.id }); houses();
-    }
-  } catch (err) { say(err.message); }
+  sync(); el.kind.onchange = sync;
+  el.server.oninput = () => { resolved = null; };
+  $('[data-test]', d).onclick = (e) => { d.say('Testando…', true); busy(e.currentTarget, () => test(f)).then((r) => d.say('Funcionou: ' + r.message, true), (err) => d.say(err.message)); };
+}
+function deviceForm(h) {
+  const v = Object.assign({}, DEVICE_DEFAULT, h.device || {});
+  const inp = (l, n) => '<label class="field"><span>' + l + '</span><input data-f="' + n + '" autocapitalize="off" spellcheck="false" value="' + esc(v[n]) + '"></label>';
+  const save = async (device) => { await api('house/device', { id: h.id, device }); toast('Salvo. Vale quando o app for reaberto.'); await houses(); };
+  const d = formSheet({ title: 'Identidade do aparelho', text: 'O que o provedor de IPTV enxerga. Mude só se ele pedir.', extra: '<button type="button" class="btn block" data-default>Restaurar padrão</button>',
+    body: inp('MAC', 'mac') + inp('Device ID', 'deviceId') + inp('Device Key', 'deviceKey') + '<label class="field"><span>Formato do ao vivo</span><select data-f="liveExt"><option value="m3u8">HLS (.m3u8)</option><option value="ts"' + (v.liveExt === 'ts' ? ' selected' : '') + '>MPEG-TS (.ts)</option></select></label>' +
+      '<label class="check"><input type="checkbox" data-f="sendIdHeaders"' + (v.sendIdHeaders ? ' checked' : '') + '>Enviar MAC e identificação ao provedor</label>' +
+      '<details><summary>' + ico('chevron') + 'Opções avançadas</summary><div class="stack" style="padding-top:6px">' + inp('User-Agent', 'userAgent') + inp('Tipo', 'deviceType') + inp('App', 'appType') + inp('Versão', 'version') + '<label class="field"><span>Headers extras</span><textarea data-f="extraHeaders">' + esc((v.extraHeaders || []).map((x) => x.k + ': ' + x.v).join('\n')) + '</textarea><small>Um por linha, no formato Nome: valor.</small></label></div></details>',
+    run(f) {
+      const o = {};
+      $$('[data-f]', f).forEach((el) => { o[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; });
+      o.extraHeaders = o.extraHeaders.split('\n').map((l) => { const i = l.indexOf(':'); return i > 0 ? { k: l.slice(0, i).trim(), v: l.slice(i + 1).trim() } : null; }).filter(Boolean);
+      return save(o);
+    } });
+  $('[data-default]', d).onclick = (e) => busy(e.currentTarget, () => save(DEVICE_DEFAULT)).then(() => d.close(), (err) => d.say(err.message));
+}
+$('#houses').addEventListener('click', (e) => {
+  const card = e.target.closest('[data-i]'), b = e.target.closest('button'); if (!card || !b) return;
+  const h = houseList[+card.dataset.i];
+  if (b.dataset.srcadd != null) return sourceForm(card, null);
+  if (b.dataset.si != null) {
+    const s = card._srcs[+b.dataset.si], name = s.name || s.serverTitle || KIND[s.kind];
+    return actions(name, [{ icon: 'edit', label: 'Editar', run: () => sourceForm(card, s) },
+      !s.main && { icon: 'power', label: s.enabled ? 'Desligar' : 'Ligar', run: async () => drawSources(card, (await srcApi(h, { op: 'save', source: Object.assign({}, s, { server: s.resellerCode || s.serverUrl, enabled: !s.enabled }) })).sources) },
+      !s.main && { icon: 'trash', label: 'Remover', danger: true, run: () => { formSheet({ title: 'Remover "' + name + '"?', text: 'Os aparelhos desta casa deixam de mostrar o conteúdo dela.', ok: 'Remover', danger: true, run: async () => drawSources(card, (await srcApi(h, { op: 'remove', sourceId: s.id })).sources) }); } }]);
+  }
+  if (b.dataset.house != null) actions(h.name, [{ icon: 'tv', label: 'Identidade do aparelho', run: () => deviceForm(h) },
+    h.parental.pin && { icon: 'lock', label: 'Esqueci o PIN', run: () => { formSheet({ title: 'Remover o PIN?', text: 'O controle parental desta casa fica sem PIN. As categorias marcadas continuam guardadas.', ok: 'Remover PIN', danger: true, run: async () => { await api('house/parental-reset', { id: h.id }); toast('PIN removido.'); await houses(); } }); } },
+    { icon: 'trash', label: 'Apagar casa', danger: true, run: () => { formSheet({ title: 'Apagar "' + h.name + '"?', text: 'Perfis, histórico e listas desta casa serão apagados deste servidor. Não dá para desfazer.', ok: 'Apagar', danger: true,
+      body: '<label class="field"><span>Para confirmar, digite APAGAR</span><input name="sure" autocomplete="off" autocapitalize="characters"></label>',
+      async run(f) { if (f.elements.sure.value.trim().toUpperCase() !== 'APAGAR') throw new Error('Digite APAGAR para confirmar.'); await api('house/delete', { id: h.id }); toast('Casa apagada.'); await houses(); } }); } }]);
 });
 
-// ---------- biblioteca ----------
-let libs = [];
-function drawLibs() {
-  $('#libs').innerHTML = libs.length ? libs.map((l, i) => '<div class="lib" data-i="' + i + '"><input data-k="name" placeholder="Nome (ex.: Filmes)" value="' + esc(l.name) + '">' +
-    '<input data-k="path" placeholder="Pasta no servidor (ex.: D:\\Filmes ou /mnt/filmes)" value="' + esc(l.path) + '">' +
-    '<select data-k="kind"><option value="auto">Filmes e séries</option><option value="movies"' + (l.kind === 'movies' ? ' selected' : '') + '>Só filmes</option><option value="series"' + (l.kind === 'series' ? ' selected' : '') + '>Só séries</option></select>' +
-    '<button class="btn danger" data-del="' + i + '">Remover</button></div>').join('') : '<p class="muted">Nenhuma pasta ainda.</p>';
-  $$('#libs [data-k]').forEach((el) => { if (el.tagName === 'SELECT' && !libs[+el.closest('.lib').dataset.i].kind) el.value = 'auto'; });
-}
-$('#libs').addEventListener('input', (e) => { const k = e.target.dataset.k; if (k) libs[+e.target.closest('.lib').dataset.i][k] = e.target.value; });
-$('#libs').addEventListener('click', (e) => { if (e.target.dataset.del != null) { libs.splice(+e.target.dataset.del, 1); drawLibs(); } });
-$('#lib-add').onclick = () => { libs.push({ name: '', path: '', kind: 'auto' }); drawLibs(); };
-$('#lib-save').onclick = async () => { try { await api('vod', { libraries: libs }); msg('vod-msg', 'Salvo. Varrendo…', true); setTimeout(vod, 1500); } catch (err) { msg('vod-msg', err.message); } };
-$('#lib-rescan').onclick = async () => { await api('vod/rescan', {}); msg('vod-msg', 'Varrendo…', true); setTimeout(vod, 1500); };
-async function vod() {
-  const s = await api('vod');
-  libs = s.libraries.map((l) => Object.assign({}, l)); drawLibs();
-  $('#vod-url').textContent = location.origin + '/vod';
-  const st = s.stats.map((x) => { const l = s.libraries.find((y) => y.id === x.id) || {}; return '<div>' + esc(l.name || l.path) + ': ' + (x.error ? '<span class="pill err">' + esc(x.error) + '</span>' : x.movies + ' filmes, ' + x.series + ' séries (' + x.episodes + ' episódios)') + '</div>'; }).join('');
-  $('#vod-status').innerHTML = (s.scanning ? '<p>Varrendo…</p>' : '<p>Última varredura: ' + ago(s.scannedAt) + '. Total: ' + s.movies + ' filmes e ' + s.series + ' séries.</p>') + st +
-    '<p>' + (s.ffmpeg ? 'ffmpeg encontrado: ' + esc(s.ffmpeg) : 'ffmpeg não encontrado (opcional: só é preciso para converter arquivos que a TV não toca).') + '</p>';
-}
-
+// ---------- ajustes ----------
 async function settings() {
   const o = await api('overview');
-  $('#name-form [name=name]').value = o.name;
-  $('#about').innerHTML = 'MasterPlayServer ' + esc(o.version) + ' · Node ' + esc(o.node) + '<br>Dados em <code>' + esc(o.dataDir) + '</code> · mDNS: ' + esc(o.mdns);
+  $('#name-form').elements.name.value = o.name;
+  $('#about').innerHTML = '<p>MasterPlayServer ' + esc(o.version) + ' · Node ' + esc(o.node) + '</p><p>Dados em <code>' + esc(o.dataDir) + '</code></p><p>Anúncio na rede: ' + esc(o.mdns) + '</p>';
 }
-$('#name-form').addEventListener('submit', async (e) => { e.preventDefault(); try { await api('name', { name: e.target.name.value }); msg('name-msg', 'Salvo (vale na próxima vez que o servidor iniciar).', true); } catch (err) { msg('name-msg', err.message); } });
-$('#pass-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  try { await api('password', { current: e.target.current.value, next: e.target.next.value }); e.target.reset(); msg('pass-msg', 'Senha trocada.', true); }
-  catch (err) { msg('pass-msg', err.message); }
-});
+$('#name-form').addEventListener('submit', (e) => { e.preventDefault(); const f = e.target; busy($('button', f), () => api('name', { name: f.elements.name.value })).then(() => toast('Nome salvo. Na rede, muda quando o servidor reiniciar.')).catch(oops); });
+$('#pass-form').addEventListener('submit', (e) => { e.preventDefault(); const f = e.target; busy($('button', f), () => api('password', { current: f.elements.current.value, next: f.elements.next.value })).then(() => { f.reset(); toast('Senha trocada.'); }).catch(oops); });
 
 async function start() {
   const s = await api('state');
   if (!s.logged) return showAuth(s.setup);
   $('#auth').classList.add('hidden'); $('#app').classList.remove('hidden');
-  go(current);
+  await route();
 }
-start();
-setInterval(() => { if (current === 'overview' && !$('#app').classList.contains('hidden')) overview().catch(() => {}); }, 15000);
+start().catch((err) => { showAuth(false); msg('auth-msg', err.message); });
+const visible = () => !document.hidden && !$('#app').classList.contains('hidden');
+setInterval(() => { if (current === 'downloads' && visible()) drawDownloads().catch(() => {}); }, 2000);
+setInterval(() => { if (visible()) drawHealth().catch(() => {}); }, 15000);
+setInterval(() => { if (current === 'home' && visible()) home().catch(() => {}); }, 10000);
 </script>
 </body>
 </html>

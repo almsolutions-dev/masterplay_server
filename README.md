@@ -12,13 +12,14 @@ progresso, listas, fontes e controle parental aqui e sincroniza tudo entre os ap
 | Recurso | Onde |
 |---|---|
 | PWA (o MasterPlay no navegador da TV, celular ou PC) | `/` |
-| Painel de configuração (senha criada no primeiro acesso) | `/admin` |
+| Painel: configuração, uso e saúde do servidor (senha criada no primeiro acesso) | `/admin` |
 | Casa: fontes, perfis, histórico, favoritos/listas e controle parental | `/api/account`, `/api/watch`, `/api/prefs` |
 | Chaves do TMDB e das legendas (Wyzie, OpenSubtitles, SubDL) | painel → Chaves |
 | Identidade do aparelho (headers enviados ao provedor IPTV) | painel → Casas |
 | Listas M3U e portais Stalker como API Xtream (para o PWA) | `/src/<casa>/<fonte>/player_api.php` |
 | Guia de programação (XMLTV, inclusive `.gz`) | `POST /api/epg` |
 | Biblioteca local de filmes e séries (MP4/MKV…) | `/vod` (usuário e senha `local`) |
+| Downloads para a biblioteca (link direto e torrent), arquivos e espaço em disco | painel → Downloads, Arquivos |
 | Anúncio na rede (o app acha o servidor sozinho) | mDNS `_masterplay._tcp` |
 
 ## Instalação
@@ -41,6 +42,8 @@ npm start        # http://localhost:8787  e  http://localhost:8787/admin
 | `HOST` | `0.0.0.0` | interface |
 | `MASTERPLAY_DATA` | `./data` | pasta dos dados |
 | `MASTERPLAY_PUBLIC` | `./public` | pasta do PWA |
+| `MASTERPLAY_MEDIA` | `<dados>/midia` | onde o painel sugere criar pastas novas |
+| `MASTERPLAY_ARIA2` | `aria2c` | programa usado nos torrents |
 | `MASTERPLAY_MDNS` | ligado | `0` desliga o anúncio mDNS |
 | `TMDB_API_KEY`, `WYZIE_API_KEY`, `OPENSUBTITLES_API_KEY`, `SUBDL_API_KEY` | | chaves (têm prioridade sobre o painel) |
 
@@ -52,6 +55,8 @@ Tudo fica em `data/`:
   `MASTERPLAY_DATA` para a pasta de dados de uma instalação existente, sem converter nada.
   Se o arquivo estiver ilegível, ele é copiado para `db.json.corrompido-*` antes de começar vazio.
 - `config.json`: as chaves, a senha do painel (scrypt), o nome do servidor e as bibliotecas de VOD.
+- `downloads.json`: a fila de downloads. `aria2/`: configuração e rede DHT dos torrents. `midia/`: pastas criadas pelo painel.
+- `metrics.json`: tempo assistido, pico e tráfego por hora, dos últimos 31 dias (visão geral do painel).
 - `subs/`: legendas já convertidas. `sources/`: cópias das listas M3U. `diag.log`: diagnósticos do player.
 
 ## Biblioteca local
@@ -67,6 +72,25 @@ No app, adicione a fonte **Servidor local**. Em outros apps Xtream, use
 
 O ffmpeg é opcional: o painel só informa se ele existe. Os arquivos são servidos como estão, e a TV
 precisa saber tocar o formato.
+
+## Downloads e arquivos
+
+- **Criar pasta:** painel → Biblioteca → *Criar pasta nova*. A pasta é criada no servidor e já entra na biblioteca.
+- **Link direto (http/https):** não precisa de nada instalado. Se a conexão cair, continua de onde parou quando o site permite.
+- **Torrent (magnet, link ou arquivo `.torrent`):** precisa do aria2 (`apt install aria2`). Ao terminar, não continua semeando.
+- **Arquivos:** renomeia e exclui o que está na biblioteca. A extensão é mantida; excluir não tem volta.
+
+São até 3 downloads por vez, e a fila continua depois de reiniciar. O que está incompleto fica numa pasta
+oculta `.masterplay-*` e só aparece no app quando termina. O servidor sempre deixa 500 MB livres no disco.
+
+Se algo falhar, o painel mostra o que aconteceu, o que fazer e o detalhe técnico. Ele também testa a cada minuto
+se a pasta de dados aceita gravação e avisa em todas as telas quando não aceita.
+
+Em máquinas virtuais e containers com disco *thin* (o padrão do Proxmox), o espaço livre mostrado é o do disco
+virtual: o armazenamento do host pode encher antes, e o servidor não tem como ver isso.
+
+O serviço precisa poder gravar nas pastas da biblioteca. Com `ProtectSystem=strict` no systemd, inclua as que
+ficam fora da pasta de dados em `ReadWritePaths`.
 
 ## Testes
 

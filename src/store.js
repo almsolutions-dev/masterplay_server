@@ -36,7 +36,11 @@ function createStore(dataDir) {
       const tmp = file + '.' + process.pid + '.tmp';
       fs.writeFileSync(tmp, JSON.stringify(db));
       fs.renameSync(tmp, file);
-    } catch (e) { console.error('falha ao gravar db.json:', e && e.message); }
+    } catch (e) {
+      console.error('falha ao gravar db.json (tenta de novo em 15 s):', e && e.message);
+      dirty = true; // nao perde a mudanca: continua na memoria ate o disco voltar
+      timer = setTimeout(flush, 15e3); timer.unref();
+    }
   }
   function save() { dirty = true; if (!timer) timer = setTimeout(flush, 400); }
 

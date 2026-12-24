@@ -11,7 +11,7 @@ const SESSION_TTL = 12 * 3600e3;
 const KEY_FIELDS = ['tmdbApiKey', 'wyzieApiKey', 'opensubtitlesApiKey', 'opensubtitlesUsername', 'opensubtitlesPassword', 'subdlApiKey'];
 const ENV = { tmdbApiKey: 'TMDB_API_KEY', wyzieApiKey: 'WYZIE_API_KEY', opensubtitlesApiKey: 'OPENSUBTITLES_API_KEY', subdlApiKey: 'SUBDL_API_KEY' };
 
-function createAdmin({ config, store, house, vod, epg, adapter, info, sources }) {
+function createAdmin({ config, store, house, vod, epg, adapter, info, sources, downloads, library, metrics, health }) {
   const sessions = new Map(); // token -> expira
   const fails = new Map();    // ip -> { n, until }
 
@@ -128,7 +128,7 @@ function createAdmin({ config, store, house, vod, epg, adapter, info, sources })
       if (!a) return json(res, 404, { error: 'casa não encontrada' });
       if (p === 'house/sources') {
         // listar, testar, salvar e remover fontes da casa (mesmas regras do PWA)
-        const [code, out] = await sources.run(Object.assign({}, b, { house: String(b.id) }));
+        const [code, out] = await sources.run(Object.assign({}, b, { id: String(b.sourceId || ''), house: String(b.id) }));
         return json(res, code, out);
       }
       if (p === 'house/device') {
@@ -153,7 +153,7 @@ function createAdmin({ config, store, house, vod, epg, adapter, info, sources })
       }
       if (p === 'house/delete') {
         for (const s of a.sources || []) adapter.forget(String(b.id), s.id);
-        store.remove(String(b.id));
+        store.remove(String(b.id)); metrics.forget(String(b.id));
         return json(res, 200, { ok: true });
       }
       return json(res, 404, { error: 'ação desconhecida' });
@@ -169,9 +169,22 @@ function createAdmin({ config, store, house, vod, epg, adapter, info, sources })
         config.update((c) => { c.vodLibraries = libs; });
         vod.rescan();
       }
-      return json(res, 200, vod.status());
+      return json(res, 200, Object.assign(vod.status(), { mediaDir: library.mediaDir() }));
     }
     if (req.method === 'POST' && p === 'vod/rescan') { vod.rescan(); return json(res, 200, { ok: true }); }
+    const send = ([code, out]) => json(res, code, out);
+    if (p === 'health') return json(res, 200, await health.report());
+    if (p === 'metrics') return json(res, 200, metrics.report({ days: +urlObj.searchParams.get('days'), tz: urlObj.searchParams.get('tz') }));
+    if (p === 'disk') return send(await library.disk());
+    if (p === 'files' && req.method === 'GET') return send(await library.list({ library: urlObj.searchParams.get('library'), path: urlObj.searchParams.get('path') }));
+    if (p === 'downloads' && req.method === 'GET') return json(res, 200, await downloads.status());
+    if (req.method === 'POST') {
+      const post = { 'vod/folder': library.createFolder, 'files/rename': library.rename, 'files/delete': library.remove, downloads: downloads.add, 'downloads/action': downloads.action }[p];
+      if (post) {
+        const b = await readJson(req, p === 'downloads' ? 15e6 : undefined); // um .torrent vem em base64
+        return b ? send(await post(b)) : json(res, 400, { error: 'JSON inválido' });
+      }
+    }
     return json(res, 404, { error: 'não encontrado' });
   }
 

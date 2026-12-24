@@ -181,4 +181,4 @@ function createVod({ config }) {
   return { handle, rescan, status };
 }
 
-module.exports = { createVod, scan, titleYear };
+module.exports = { createVod, scan, titleYear, VIDEO };

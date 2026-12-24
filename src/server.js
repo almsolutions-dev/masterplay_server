@@ -9,9 +9,11 @@
  *   - proxies do PWA (identidade do aparelho, CORS, HLS)
  *   - fontes M3U/Stalker como API Xtream para o PWA (/src/...) e guia XMLTV (/api/epg)
  *   - biblioteca local de filmes/series (/vod)
+ *   - downloads para a biblioteca: link direto e torrent (aria2c opcional)
  *   - painel de configuracao em /admin e anuncio mDNS na rede
  *
  * Variaveis: PORT (8787), HOST (0.0.0.0), MASTERPLAY_DATA (./data), MASTERPLAY_PUBLIC (./public),
+ * MASTERPLAY_MEDIA (<data>/midia: onde o painel sugere criar pastas), MASTERPLAY_ARIA2 (aria2c),
  * MASTERPLAY_MDNS=0 desliga o anuncio.
  */
 const http = require('http');
@@ -26,6 +28,10 @@ const { createMeta } = require('./api/meta');
 const { createAdapter } = require('./sources/adapter');
 const { createEpg } = require('./epg');
 const { createVod } = require('./vod');
+const { createDownloads } = require('./downloads');
+const { createHealth, explain } = require('./problems');
+const { createMetrics } = require('./metrics');
+const { createLibrary } = require('./api/library');
 const { createAdmin } = require('./api/admin');
 const { createSourcesApi } = require('./api/sources');
 const { startMdns } = require('./mdns');
@@ -47,9 +53,13 @@ function createServer(opts = {}) {
   const adapter = createAdapter({ store, dataDir });
   const epg = createEpg({ store, adapter });
   const vod = createVod({ config });
+  const downloads = createDownloads({ dataDir, config, vod });
+  const metrics = createMetrics({ dataDir, house, store });
+  const health = createHealth({ dataDir, config });
+  const library = createLibrary({ config, vod, downloads, dataDir });
   const sources = createSourcesApi({ store, adapter, resolveReseller: proxy.resolveReseller, port: () => info.port });
   const info = { version: VERSION, port, dataDir, mdns: 'desligado', hasPwa: () => fs.existsSync(path.join(publicDir, 'index.html')) };
-  const admin = createAdmin({ config, store, house, vod, epg, adapter, info, sources });
+  const admin = createAdmin({ config, store, house, vod, epg, adapter, info, sources, downloads, library, metrics, health });
 
   function serveStatic(req, res, dir, rel, spa) {
     let p = decodeURIComponent(rel);
@@ -113,11 +123,13 @@ function createServer(opts = {}) {
   }
 
   const server = http.createServer((req, res) => {
-    route(req, res).catch((e) => { console.error(e); if (!res.headersSent) json(res, 500, { error: 'erro interno' }); else res.destroy(); });
+    metrics.request(req);
+    route(req, res).catch((e) => { console.error(e); if (!res.headersSent) { const x = e.syscall ? explain(e) : { text: 'erro interno do servidor', hint: 'Tente de novo. Se repetir, reinicie o servidor.' }; json(res, 500, { error: x.text, hint: x.hint }); } else res.destroy(); });
   });
+  server.on('connection', metrics.connection);
   let mdns = null;
   return {
-    server, store, config, info,
+    server, store, config, info, health,
     listen(cb) {
       const host = opts.host || process.env.HOST || '0.0.0.0';
       server.listen(port, host, () => {
@@ -129,7 +141,7 @@ function createServer(opts = {}) {
       });
       return this;
     },
-    close(cb) { if (mdns) mdns.close(); store.flush(); server.close(cb); },
+    close(cb) { if (mdns) mdns.close(); store.flush(); health.close(); metrics.close(); const d = downloads.close(); server.close(() => d.then(() => cb && cb())); },
   };
 }
 
